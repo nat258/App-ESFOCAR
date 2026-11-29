@@ -57,5 +57,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation(libs.coil.compose)
     implementation("androidx.compose.material:material-icons-extended")
-
+    // Retrofit para el consumo de APIs REST
+    implementation(libs.retrofit.core)
+    implementation(libs.retrofit.converter.gson)
 }

@@ -1,0 +1,13 @@
+
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Permiso de red local para Android 17 -->
+    <uses-permission
+        android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
+    <!-- Permitir conexiones HTTP durante el desarrollo -->
+    <application
+        android:usesCleartextTraffic="true" />
+
+</manifest>
