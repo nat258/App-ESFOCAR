@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
+// ViewModel para gestionar el estado y logica de inicio de sesion con ms-usuarios
 class LoginViewModel(private val repository: UsuarioRepository) : ViewModel() {
 
     var email = MutableStateFlow("")
@@ -27,11 +28,14 @@ class LoginViewModel(private val repository: UsuarioRepository) : ViewModel() {
 
         viewModelScope.launch {
             _loginState.value = LoginState.Loading
-            val usuario = repository.login(emailVal, passVal)
-            if (usuario != null) {
+
+            // Intentar login remoto en ms-usuarios
+            val resultado = repository.loginRemoto(emailVal, passVal)
+
+            resultado.onSuccess { usuario ->
                 _loginState.value = LoginState.Success(usuario)
-            } else {
-                _loginState.value = LoginState.Error("Credenciales incorrectas o usuario no registrado")
+            }.onFailure { error ->
+                _loginState.value = LoginState.Error(error.message ?: "Error al iniciar sesion")
             }
         }
     }
