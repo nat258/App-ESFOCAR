@@ -30,6 +30,7 @@ import com.example.proyecto_esfocar.ui.components.EsfocarBottomBar
 import com.example.proyecto_esfocar.ui.components.EsfocarTopBar
 import com.example.proyecto_esfocar.viewmodel.DocumentosViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DocumentosScreen(
     viewModel: DocumentosViewModel,
@@ -59,12 +60,24 @@ fun DocumentosScreen(
     }
 
     val documentos by viewModel.documentos.collectAsState()
+    val cargando by viewModel.cargando.collectAsState()
+    val mensajeError by viewModel.mensajeError.collectAsState()
+    val categoriasRemotas by viewModel.categorias.collectAsState()
+
     var mostrarDialogo by remember { mutableStateOf(false) }
     var tituloInput by remember { mutableStateOf("") }
     var descInput by remember { mutableStateOf("") }
-    var catInput by remember { mutableStateOf("Manuales") }
+    var catInput by remember { mutableStateOf("") }
+    var categoriaExpandida by remember { mutableStateOf(false) }
     var archivoSeleccionado by remember { mutableStateOf<Uri?>(null) }
     var nombreArchivo by remember { mutableStateOf("") }
+
+    // Seleccionar por defecto la primera categoria cuando se carguen desde ms-documentos
+    LaunchedEffect(categoriasRemotas) {
+        if (categoriasRemotas.isNotEmpty() && catInput.isBlank()) {
+            catInput = categoriasRemotas.first().nombre ?: ""
+        }
+    }
 
     val selectorPDF = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -97,7 +110,10 @@ fun DocumentosScreen(
         },
         floatingActionButton = {
             if (esAdministrador) {
-                FloatingActionButton(onClick = { mostrarDialogo = true }) {
+                FloatingActionButton(
+                    onClick = { mostrarDialogo = true },
+                    containerColor = MaterialTheme.colorScheme.primary
+                ) {
                     Icon(imageVector = Icons.Filled.Add, contentDescription = "Añadir documento")
                 }
             }
@@ -146,7 +162,28 @@ fun DocumentosScreen(
                 }
             }
 
-            if (documentos.isEmpty()) {
+            if (mensajeError != null) {
+                Text(
+                    text = mensajeError ?: "",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+            }
+
+            if (cargando) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
+
+            if (documentos.isEmpty() && !cargando) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
@@ -172,7 +209,7 @@ fun DocumentosScreen(
 
         if (mostrarDialogo) {
             AlertDialog(
-                onDismissRequest = { mostrarDialogo = false },
+                onDismissRequest = { if (!cargando) mostrarDialogo = false },
                 title = { Text("Nuevo documento") },
                 text = {
                     Column(
@@ -183,7 +220,8 @@ fun DocumentosScreen(
                     ) {
                         OutlinedButton(
                             onClick = { selectorPDF.launch(arrayOf("application/pdf")) },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !cargando
                         ) {
                             Icon(imageVector = Icons.Filled.AttachFile, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
@@ -197,50 +235,96 @@ fun DocumentosScreen(
                         OutlinedTextField(
                             value = tituloInput,
                             onValueChange = { tituloInput = it },
-                            label = { Text("Título") },
-                            modifier = Modifier.fillMaxWidth()
+                            label = { Text("Título *") },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !cargando
                         )
 
                         OutlinedTextField(
                             value = descInput,
                             onValueChange = { descInput = it },
                             label = { Text("Descripción") },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !cargando
                         )
 
-                        OutlinedTextField(
-                            value = catInput,
-                            onValueChange = { catInput = it },
-                            label = { Text("Categoría") },
+                        // Selector Desplegable de Categorias Reales cargadas desde ms-documentos
+                        ExposedDropdownMenuBox(
+                            expanded = categoriaExpandida,
+                            onExpandedChange = { if (!cargando) categoriaExpandida = !categoriaExpandida },
                             modifier = Modifier.fillMaxWidth()
-                        )
+                        ) {
+                            OutlinedTextField(
+                                value = catInput,
+                                onValueChange = { },
+                                readOnly = true,
+                                label = { Text("Categoría *") },
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = categoriaExpandida) },
+                                colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
+                                modifier = Modifier
+                                    .menuAnchor()
+                                    .fillMaxWidth(),
+                                enabled = !cargando
+                            )
+                            ExposedDropdownMenu(
+                                expanded = categoriaExpandida,
+                                onDismissRequest = { categoriaExpandida = false }
+                            ) {
+                                if (categoriasRemotas.isEmpty()) {
+                                    DropdownMenuItem(
+                                        text = { Text("No hay categorías disponibles") },
+                                        onClick = { categoriaExpandida = false }
+                                    )
+                                } else {
+                                    categoriasRemotas.forEach { catDto ->
+                                        val nombreCat = catDto.nombre ?: "Sin nombre"
+                                        DropdownMenuItem(
+                                            text = { Text(nombreCat) },
+                                            onClick = {
+                                                catInput = nombreCat
+                                                categoriaExpandida = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 },
                 confirmButton = {
                     Button(
                         onClick = {
-                            if (tituloInput.isNotBlank()) {
-                                viewModel.agregarDocumento(
+                            if (tituloInput.isNotBlank() && catInput.isNotBlank() && archivoSeleccionado != null) {
+                                viewModel.agregarDocumentoConPdf(
                                     titulo = tituloInput.trim(),
                                     descripcion = descInput.trim(),
-                                    categoria = catInput.trim(),
-                                    urlArchivo = archivoSeleccionado?.toString() ?: ""
+                                    categoriaNombre = catInput.trim(),
+                                    uriPdf = archivoSeleccionado
                                 )
                                 tituloInput = ""
                                 descInput = ""
-                                catInput = "Manuales"
                                 nombreArchivo = ""
                                 archivoSeleccionado = null
                                 mostrarDialogo = false
                             }
                         },
-                        enabled = tituloInput.isNotBlank() && archivoSeleccionado != null
+                        enabled = tituloInput.isNotBlank() && catInput.isNotBlank() && archivoSeleccionado != null && !cargando
                     ) {
-                        Text("Guardar documento")
+                        if (cargando) {
+                            CircularProgressIndicator(
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        } else {
+                            Text("Subir y Guardar")
+                        }
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { mostrarDialogo = false }) {
+                    TextButton(
+                        onClick = { mostrarDialogo = false },
+                        enabled = !cargando
+                    ) {
                         Text("Cancelar")
                     }
                 }

@@ -1,9 +1,17 @@
 package com.example.proyecto_esfocar.data.remote.dto
 
-// DTO para la edicion de un documento existente en ms-documentos
+import com.google.gson.annotations.SerializedName
+
 data class DocumentoUpdateDTO(
-    val titulo: String? = null,
-    val descripcion: String? = null,
-    val categoria: String? = null,
-    val urlArchivo: String? = null
+    @SerializedName("titulo")
+    val titulo: String,
+
+    @SerializedName("descripcion")
+    val descripcion: String?,
+
+    @SerializedName("url")
+    val url: String,
+
+    @SerializedName("idCategoria")
+    val idCategoria: Int
 )

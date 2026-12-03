@@ -4,6 +4,7 @@ import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.proyecto_esfocar.data.remote.dto.PerfilUpdateDTO
+import com.example.proyecto_esfocar.data.remote.dto.UsuarioDTO
 import com.example.proyecto_esfocar.data.repository.UsuarioRepository
 import com.example.proyecto_esfocar.model.Usuario
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,8 +17,17 @@ class PerfilViewModel(
     private val repository: UsuarioRepository
 ) : ViewModel() {
 
-    private val _nombre = MutableStateFlow("")
-    val nombre: StateFlow<String> = _nombre.asStateFlow()
+    private val _primerNombre = MutableStateFlow("")
+    val primerNombre: StateFlow<String> = _primerNombre.asStateFlow()
+
+    private val _segundoNombre = MutableStateFlow("")
+    val segundoNombre: StateFlow<String> = _segundoNombre.asStateFlow()
+
+    private val _primerApellido = MutableStateFlow("")
+    val primerApellido: StateFlow<String> = _primerApellido.asStateFlow()
+
+    private val _segundoApellido = MutableStateFlow("")
+    val segundoApellido: StateFlow<String> = _segundoApellido.asStateFlow()
 
     private val _email = MutableStateFlow("")
     val email: StateFlow<String> = _email.asStateFlow()
@@ -48,10 +58,60 @@ class PerfilViewModel(
 
     private var usuarioActual: Usuario? = null
 
-    // Carga los datos del usuario logueado
+    // Carga los datos recibidos desde un DTO directo sin reconstruir ni dividir cadenas de texto
+    fun cargarUsuarioDTO(dto: UsuarioDTO) {
+        _primerNombre.value = dto.primerNombre ?: ""
+        _segundoNombre.value = dto.segundoNombre ?: ""
+        _primerApellido.value = dto.primerApellido ?: ""
+        _segundoApellido.value = dto.segundoApellido ?: ""
+
+        val partesNombre = listOfNotNull(
+            dto.primerNombre,
+            dto.segundoNombre,
+            dto.primerApellido,
+            dto.segundoApellido
+        ).filter { it.isNotBlank() }
+
+        val nombreCompleto = if (partesNombre.isNotEmpty()) {
+            partesNombre.joinToString(" ")
+        } else {
+            "Estudiante"
+        }
+
+        val fechaUI = convertirFechaISOaLocal(dto.fechaNacimiento)
+
+        usuarioActual = Usuario(
+            id = dto.idUsuario?.toInt() ?: usuarioActual?.id ?: 0,
+            nombre = nombreCompleto,
+            email = dto.correo ?: _email.value,
+            password = "",
+            rol = dto.rol ?: "Estudiante",
+            telefono = dto.telefono ?: "",
+            rut = dto.run ?: _rut.value,
+            fechaNacimiento = fechaUI,
+            direccion = dto.direccion ?: "",
+            fotoPerfil = dto.fotoPerfilUrl ?: ""
+        )
+
+        _email.value = dto.correo ?: ""
+        _telefono.value = dto.telefono ?: ""
+        _rut.value = dto.run ?: ""
+        _fechaNacimiento.value = fechaUI
+        _direccion.value = dto.direccion ?: ""
+        _fotoPerfil.value = dto.fotoPerfilUrl ?: ""
+        _mensaje.value = ""
+    }
+
+    // Carga inicial desde entidad local Usuario
     fun cargarUsuario(usuario: Usuario) {
         usuarioActual = usuario
-        _nombre.value = usuario.nombre
+
+        val partes = usuario.nombre.split(" ").filter { it.isNotBlank() }
+        _primerNombre.value = partes.getOrNull(0) ?: usuario.nombre
+        _segundoNombre.value = if (partes.size >= 4) partes[1] else ""
+        _primerApellido.value = if (partes.size >= 4) partes[2] else if (partes.size == 3) partes[1] else if (partes.size == 2) partes[1] else ""
+        _segundoApellido.value = if (partes.size >= 4) partes[3] else if (partes.size == 3) partes[2] else ""
+
         _email.value = usuario.email
         _telefono.value = usuario.telefono
         _rut.value = usuario.rut
@@ -61,8 +121,23 @@ class PerfilViewModel(
         _mensaje.value = ""
     }
 
-    // Metodos para modificar campos del estado
-    fun cambiarNombre(nuevoNombre: String) { _nombre.value = nuevoNombre }
+    // Consultar el perfil actualizado desde el backend mediante GET /api/usuarios/perfil
+    fun cargarPerfilRemoto() {
+        viewModelScope.launch {
+            _guardando.value = true
+            val resultado = repository.obtenerPerfilDTO()
+            resultado.onSuccess { dto ->
+                cargarUsuarioDTO(dto)
+            }
+            _guardando.value = false
+        }
+    }
+
+    // Metodos para modificar los campos desde la UI
+    fun cambiarPrimerNombre(valor: String) { _primerNombre.value = valor }
+    fun cambiarSegundoNombre(valor: String) { _segundoNombre.value = valor }
+    fun cambiarPrimerApellido(valor: String) { _primerApellido.value = valor }
+    fun cambiarSegundoApellido(valor: String) { _segundoApellido.value = valor }
     fun cambiarEmail(nuevoEmail: String) { _email.value = nuevoEmail }
     fun cambiarTelefono(nuevoTelefono: String) { _telefono.value = nuevoTelefono }
     fun cambiarRut(nuevoRut: String) { _rut.value = nuevoRut }
@@ -82,10 +157,13 @@ class PerfilViewModel(
         _mensaje.value = ""
     }
 
-    // Guardar cambios en ms-usuarios y Room
+    // Guardar cambios consumiendo PUT /api/usuarios/perfil
     fun guardarCambios() {
         val usuario = usuarioActual
-        val nombreNuevo = capitalizarNombre(_nombre.value)
+        val pNombre = capitalizarTexto(_primerNombre.value)
+        val sNombre = capitalizarTexto(_segundoNombre.value)
+        val pApellido = capitalizarTexto(_primerApellido.value)
+        val sApellido = capitalizarTexto(_segundoApellido.value)
         val emailNuevo = _email.value.trim().lowercase()
         val telefonoNuevo = _telefono.value.trim()
         val fechaNacimientoNueva = _fechaNacimiento.value.trim()
@@ -97,59 +175,79 @@ class PerfilViewModel(
             return
         }
 
-        if (nombreNuevo.isBlank() || emailNuevo.isBlank()) {
-            _mensaje.value = "Nombre y correo son obligatorios."
+        if (pNombre.isBlank() || pApellido.isBlank()) {
+            _mensaje.value = "El primer nombre y primer apellido son obligatorios."
             return
         }
 
-        if (!Patterns.EMAIL_ADDRESS.matcher(emailNuevo).matches()) {
+        if (emailNuevo.isBlank() || !Patterns.EMAIL_ADDRESS.matcher(emailNuevo).matches()) {
             _mensaje.value = "Introduce un correo electronico valido."
             return
         }
 
+        // Convertir fecha de nacimiento DD/MM/AAAA a formato ISO YYYY-MM-DD para Spring Boot
+        val fechaISO = formatearFechaAISO(fechaNacimientoNueva)
+
         viewModelScope.launch {
             _guardando.value = true
+            _mensaje.value = ""
 
-            // Separar primer nombre y primer apellido si es posible
-            val partes = nombreNuevo.split(" ")
-            val pNombre = partes.getOrNull(0) ?: nombreNuevo
-            val pApellido = partes.getOrNull(1) ?: ""
-
+            // DTO de actualizacion incluyendo el correo obligatorio exigido por el backend
             val perfilDTO = PerfilUpdateDTO(
                 primerNombre = pNombre,
+                segundoNombre = sNombre.ifBlank { null },
                 primerApellido = pApellido,
+                segundoApellido = sApellido.ifBlank { null },
+                correo = emailNuevo,
                 telefono = telefonoNuevo.ifBlank { null },
-                fechaNacimiento = fechaNacimientoNueva.ifBlank { null },
+                fechaNacimiento = fechaISO,
                 direccion = direccionNueva.ifBlank { null },
                 fotoPerfilUrl = fotoNueva.ifBlank { null }
             )
 
-            // Intentar actualizar en ms-usuarios
+            // 1. Enviar peticion PUT /api/usuarios/perfil
             val resultadoRemoto = repository.actualizarPerfilRemoto(perfilDTO)
 
-            resultadoRemoto.onSuccess { usuarioActualizado ->
-                usuarioActual = usuarioActualizado
-                cargarUsuario(usuarioActualizado)
-                _mensaje.value = "Datos actualizados correctamente."
-                _modoEdicion.value = false
-            }.onFailure {
-                // Fallback a Room local
-                val usuarioActualizadoLocal = usuario.copy(
-                    nombre = nombreNuevo,
-                    email = emailNuevo,
-                    telefono = telefonoNuevo,
-                    fechaNacimiento = fechaNacimientoNueva,
-                    direccion = direccionNueva,
-                    fotoPerfil = fotoNueva
-                )
-                repository.actualizarUsuario(usuarioActualizadoLocal)
-                usuarioActual = usuarioActualizadoLocal
-                cargarUsuario(usuarioActualizadoLocal)
-                _mensaje.value = "Datos actualizados localmente."
-                _modoEdicion.value = false
+            resultadoRemoto.onSuccess {
+                // 2. Re-consultar el perfil actualizado con GET /api/usuarios/perfil
+                val resultadoPerfilRefrescado = repository.obtenerPerfilDTO()
+
+                resultadoPerfilRefrescado.onSuccess { dtoRefrescado ->
+                    cargarUsuarioDTO(dtoRefrescado)
+                    _mensaje.value = "¡Perfil actualizado en el servidor con exito!"
+                    _modoEdicion.value = false
+                }.onFailure { errorRefresco ->
+                    _mensaje.value = "Perfil guardado en el servidor, pero fallo la re-consulta: ${errorRefresco.message}"
+                    _modoEdicion.value = false
+                }
+            }.onFailure { error ->
+                // Mostrar mensaje de error claro al usuario sin ocultarlo con actualizacion local
+                _mensaje.value = error.message ?: "Error al actualizar perfil en el servidor"
             }
 
             _guardando.value = false
+        }
+    }
+
+    // Convertir DD/MM/AAAA a YYYY-MM-DD
+    private fun formatearFechaAISO(fecha: String): String? {
+        if (fecha.isBlank()) return null
+        val partes = fecha.split("/")
+        return if (partes.size == 3) {
+            "${partes[2]}-${partes[1].padStart(2, '0')}-${partes[0].padStart(2, '0')}"
+        } else {
+            fecha
+        }
+    }
+
+    // Convertir YYYY-MM-DD a DD/MM/AAAA
+    private fun convertirFechaISOaLocal(fechaISO: String?): String {
+        if (fechaISO.isNullOrBlank()) return ""
+        val partes = fechaISO.split("-")
+        return if (partes.size == 3) {
+            "${partes[2].padStart(2, '0')}/${partes[1].padStart(2, '0')}/${partes[0]}"
+        } else {
+            fechaISO
         }
     }
 }
