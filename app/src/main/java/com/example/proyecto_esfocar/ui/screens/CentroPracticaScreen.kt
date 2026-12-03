@@ -1,6 +1,5 @@
 package com.example.proyecto_esfocar.ui.screens
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -15,7 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -25,13 +23,14 @@ import com.example.proyecto_esfocar.ui.theme.AmarilloInstitucional
 
 @Composable
 fun CentroPracticaScreen(
+    onIrATrivia: () -> Unit,
+    onIrASimulacros: () -> Unit,
+    onIrAHistorial: () -> Unit,
     onIrALecciones: () -> Unit,
     onIrAHome: () -> Unit,
     onIrAPerfil: () -> Unit,
     onIrAConfiguraciones: () -> Unit
 ) {
-    val context = LocalContext.current
-
     Scaffold(
         topBar = { EsfocarTopBar("CENTRO DE PRÁCTICA") },
         bottomBar = {
@@ -65,9 +64,7 @@ fun CentroPracticaScreen(
                     OpcionPracticaCard(
                         titulo = "TRIVIA\nDIARIA",
                         icono = Icons.Default.Lightbulb,
-                        onClick = {
-                            Toast.makeText(context, "Módulo de Trivia Diaria", Toast.LENGTH_SHORT).show()
-                        }
+                        onClick = onIrATrivia
                     )
                 }
 
@@ -76,9 +73,7 @@ fun CentroPracticaScreen(
                     OpcionPracticaCard(
                         titulo = "PRUEBAS\nSIMULADAS",
                         icono = Icons.Default.Quiz,
-                        onClick = {
-                            Toast.makeText(context, "Módulo de Pruebas Simuladas", Toast.LENGTH_SHORT).show()
-                        }
+                        onClick = onIrASimulacros
                     )
                 }
 
@@ -87,9 +82,7 @@ fun CentroPracticaScreen(
                     OpcionPracticaCard(
                         titulo = "HISTORIAL DE\nRESULTADOS",
                         icono = Icons.Default.TrendingUp,
-                        onClick = {
-                            Toast.makeText(context, "Historial de Resultados", Toast.LENGTH_SHORT).show()
-                        }
+                        onClick = onIrAHistorial
                     )
                 }
 
@@ -150,4 +143,3 @@ fun OpcionPracticaCard(
         }
     }
 }
-
