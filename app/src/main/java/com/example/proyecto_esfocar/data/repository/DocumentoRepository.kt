@@ -23,19 +23,22 @@ class DocumentoRepository(private val documentoDao: DocumentoDao) {
         RetrofitClient.documentos.create(CategoriaApi::class.java)
     }
 
-    // Convertir DocumentoDTO del backend al modelo local Documento
+    // Convertir DocumentoDTO del backend al modelo local Documento conservando URL y categoria
     private fun convertirDTOaDocumento(dto: DocumentoDTO): Documento {
+        val urlFinal = dto.url?.ifBlank { null } ?: ""
+        val categoriaFinal = dto.nombreCategoria?.ifBlank { null } ?: "Manuales"
+
         return Documento(
-            id = dto.idDocumento?.toInt() ?: 0,
+            id = dto.idDocumento ?: 0,
             titulo = dto.titulo ?: "Sin titulo",
             descripcion = dto.descripcion ?: "",
-            categoria = dto.categoria ?: "Manuales",
+            categoria = categoriaFinal,
             fechaSubida = dto.fechaSubida ?: LocalDate.now().toString(),
-            url = dto.urlArchivo ?: ""
+            url = urlFinal
         )
     }
 
-    // Sincronizar documentos remotos con Room
+    // Sincronizar documentos remotos con Room actualizando registros locales
     suspend fun sincronizarDocumentosRemotos(): Result<List<Documento>> {
         return try {
             val response = documentoApi.obtenerTodosLosDocumentos()
@@ -43,7 +46,7 @@ class DocumentoRepository(private val documentoDao: DocumentoDao) {
                 val listaDTO = response.body() ?: emptyList()
                 val listaDocumentos = listaDTO.map { convertirDTOaDocumento(it) }
 
-                // Actualizar cache local en Room
+                // Actualizar cache local en Room reemplazando registros por ID
                 listaDocumentos.forEach { documentoDao.insertarDocumento(it) }
                 Result.success(listaDocumentos)
             } else {
@@ -60,16 +63,17 @@ class DocumentoRepository(private val documentoDao: DocumentoDao) {
     suspend fun crearDocumentoRemoto(
         titulo: String,
         descripcion: String,
-        categoria: String,
+        idCategoria: Int,
+        categoriaNombre: String,
         urlArchivo: String,
-        idUsuarioCreador: Long? = null
+        idUsuarioCreador: Int
     ): Result<Documento> {
         return try {
             val dtoCreate = DocumentoCreateDTO(
                 titulo = titulo,
-                descripcion = descripcion,
-                categoria = categoria,
-                urlArchivo = urlArchivo,
+                descripcion = descripcion.ifBlank { null },
+                url = urlArchivo,
+                idCategoria = idCategoria,
                 idUsuarioCreador = idUsuarioCreador
             )
             val response = documentoApi.crearDocumento(dtoCreate)
@@ -80,10 +84,19 @@ class DocumentoRepository(private val documentoDao: DocumentoDao) {
                     documentoDao.insertarDocumento(docLocal)
                     Result.success(docLocal)
                 } else {
-                    Result.failure(Exception("Respuesta vacia del servidor al crear documento"))
+                    val docLocal = Documento(
+                        titulo = titulo,
+                        descripcion = descripcion,
+                        categoria = categoriaNombre,
+                        fechaSubida = LocalDate.now().toString(),
+                        url = urlArchivo
+                    )
+                    documentoDao.insertarDocumento(docLocal)
+                    Result.success(docLocal)
                 }
             } else {
-                Result.failure(Exception("Error al crear documento (HTTP ${response.code()})"))
+                val errorBody = response.errorBody()?.string() ?: ""
+                Result.failure(Exception("Error al crear documento en ms-documentos (HTTP ${response.code()}): $errorBody"))
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -98,7 +111,6 @@ class DocumentoRepository(private val documentoDao: DocumentoDao) {
                 documentoDao.eliminarDocumento(documento)
                 Result.success(true)
             } else {
-                // Eliminar localmente si no existe o falla
                 documentoDao.eliminarDocumento(documento)
                 Result.success(true)
             }
