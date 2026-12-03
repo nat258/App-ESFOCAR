@@ -10,19 +10,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.proyecto_esfocar.data.repository.UsuarioRepository
 import com.example.proyecto_esfocar.model.Usuario
-import com.example.proyecto_esfocar.ui.screens.BienvenidaScreen
-import com.example.proyecto_esfocar.ui.screens.CentroPracticaScreen
-import com.example.proyecto_esfocar.ui.screens.ConfiguracionesScreen
-import com.example.proyecto_esfocar.ui.screens.DocumentosScreen
-import com.example.proyecto_esfocar.ui.screens.GestionarUsuariosScreen
-import com.example.proyecto_esfocar.ui.screens.HomeScreen
-import com.example.proyecto_esfocar.ui.screens.LoginScreen
-import com.example.proyecto_esfocar.ui.screens.PerfilScreen
-import com.example.proyecto_esfocar.ui.screens.RegistroScreen
-import com.example.proyecto_esfocar.viewmodel.DocumentosViewModel
-import com.example.proyecto_esfocar.viewmodel.LoginViewModel
-import com.example.proyecto_esfocar.viewmodel.PerfilViewModel
-import com.example.proyecto_esfocar.viewmodel.RegistroViewModel
+import com.example.proyecto_esfocar.ui.screens.*
+import com.example.proyecto_esfocar.viewmodel.*
 
 sealed class Screen(val route: String) {
     object Login : Screen("login")
@@ -33,7 +22,10 @@ sealed class Screen(val route: String) {
     object Perfil : Screen("perfil")
     object GestionarUsuarios : Screen("gestionar_usuarios")
     object Configuraciones : Screen("configuraciones")
-    object CentroPractica : Screen("centro_practica") // <-- NUEVA RUTA
+    object CentroPractica : Screen("centro_practica")
+    object TriviaDiaria : Screen("trivia_diaria")
+    object PruebasSimuladas : Screen("pruebas_simuladas")
+    object HistorialProgreso : Screen("historial_progreso")
 }
 
 @Composable
@@ -42,6 +34,9 @@ fun AppNavigation(
     registroViewModel: RegistroViewModel,
     documentosViewModel: DocumentosViewModel,
     perfilViewModel: PerfilViewModel,
+    triviaViewModel: TriviaViewModel,
+    simulacrosViewModel: SimulacrosViewModel,
+    historialProgresoViewModel: HistorialProgresoViewModel,
     usuarioRepository: UsuarioRepository
 ) {
     val navController = rememberNavController()
@@ -73,9 +68,7 @@ fun AppNavigation(
                 viewModel = registroViewModel,
                 onRegistroExitoso = { usuarioCreado ->
                     usuarioActual = usuarioCreado
-
-                    // Redirige a HomeScreen
-                    navController.navigate(Screen.Home.route) { // <-- Cambiar Screen.Perfil por Screen.Home
+                    navController.navigate(Screen.Home.route) {
                         popUpTo(Screen.Registro.route) { inclusive = true }
                     }
                 },
@@ -108,11 +101,53 @@ fun AppNavigation(
             }
         }
 
-        // RUTA DE CENTRO DE PRÁCTICA (2x2)
+        // CENTRO DE PRÁCTICA
         composable(Screen.CentroPractica.route) {
             CentroPracticaScreen(
+                onIrATrivia = {
+                    triviaViewModel.cargarTriviaHoy()
+                    navController.navigate(Screen.TriviaDiaria.route)
+                },
+                onIrASimulacros = {
+                    simulacrosViewModel.cargarEnsayos()
+                    navController.navigate(Screen.PruebasSimuladas.route)
+                },
+                onIrAHistorial = {
+                    historialProgresoViewModel.cargarTodo()
+                    navController.navigate(Screen.HistorialProgreso.route)
+                },
                 onIrALecciones = { navController.navigate(Screen.Documentos.route) },
                 onIrAHome = { navController.navigate(Screen.Home.route) },
+                onIrAPerfil = { navController.navigate(Screen.Perfil.route) },
+                onIrAConfiguraciones = { navController.navigate(Screen.Configuraciones.route) }
+            )
+        }
+
+        // TRIVIA DIARIA
+        composable(Screen.TriviaDiaria.route) {
+            TriviaScreen(
+                viewModel = triviaViewModel,
+                onVolver = { navController.popBackStack() },
+                onIrAPerfil = { navController.navigate(Screen.Perfil.route) },
+                onIrAConfiguraciones = { navController.navigate(Screen.Configuraciones.route) }
+            )
+        }
+
+        // PRUEBAS SIMULADAS
+        composable(Screen.PruebasSimuladas.route) {
+            SimulacrosScreen(
+                viewModel = simulacrosViewModel,
+                onVolver = { navController.popBackStack() },
+                onIrAPerfil = { navController.navigate(Screen.Perfil.route) },
+                onIrAConfiguraciones = { navController.navigate(Screen.Configuraciones.route) }
+            )
+        }
+
+        // HISTORIAL Y PROGRESO
+        composable(Screen.HistorialProgreso.route) {
+            HistorialProgresoScreen(
+                viewModel = historialProgresoViewModel,
+                onVolver = { navController.popBackStack() },
                 onIrAPerfil = { navController.navigate(Screen.Perfil.route) },
                 onIrAConfiguraciones = { navController.navigate(Screen.Configuraciones.route) }
             )
