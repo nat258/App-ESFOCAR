@@ -63,6 +63,7 @@ fun DocumentosScreen(
     val cargando by viewModel.cargando.collectAsState()
     val mensajeError by viewModel.mensajeError.collectAsState()
     val categoriasRemotas by viewModel.categorias.collectAsState()
+    val subidaExitosa by viewModel.subidaExitosa.collectAsState()
 
     var mostrarDialogo by remember { mutableStateOf(false) }
     var tituloInput by remember { mutableStateOf("") }
@@ -76,6 +77,19 @@ fun DocumentosScreen(
     LaunchedEffect(categoriasRemotas) {
         if (categoriasRemotas.isNotEmpty() && catInput.isBlank()) {
             catInput = categoriasRemotas.first().nombre ?: ""
+        }
+    }
+
+    // Cerrar y limpiar formulario únicamente cuando el registro remoto se haya confirmado
+    LaunchedEffect(subidaExitosa) {
+        if (subidaExitosa) {
+            tituloInput = ""
+            descInput = ""
+            nombreArchivo = ""
+            archivoSeleccionado = null
+            mostrarDialogo = false
+            viewModel.resetSubidaExitosa()
+            Toast.makeText(context, "Documento subido y registrado exitosamente", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -172,7 +186,7 @@ fun DocumentosScreen(
                 )
             }
 
-            if (cargando) {
+            if (cargando && documentos.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -289,6 +303,18 @@ fun DocumentosScreen(
                                 }
                             }
                         }
+
+                        if (cargando) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Subiendo PDF y registrando documento...", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
                     }
                 },
                 confirmButton = {
@@ -301,11 +327,7 @@ fun DocumentosScreen(
                                     categoriaNombre = catInput.trim(),
                                     uriPdf = archivoSeleccionado
                                 )
-                                tituloInput = ""
-                                descInput = ""
-                                nombreArchivo = ""
-                                archivoSeleccionado = null
-                                mostrarDialogo = false
+                                // NO cerrar el diálogo inmediatamente; se cerrará cuando el servidor confirme (subidaExitosa)
                             }
                         },
                         enabled = tituloInput.isNotBlank() && catInput.isNotBlank() && archivoSeleccionado != null && !cargando
@@ -322,7 +344,7 @@ fun DocumentosScreen(
                 },
                 dismissButton = {
                     TextButton(
-                        onClick = { mostrarDialogo = false },
+                        onClick = { if (!cargando) mostrarDialogo = false },
                         enabled = !cargando
                     ) {
                         Text("Cancelar")

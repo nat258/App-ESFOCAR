@@ -8,7 +8,6 @@ import androidx.lifecycle.lifecycleScope
 import com.example.proyecto_esfocar.data.local.EsfocarDatabase
 import com.example.proyecto_esfocar.data.local.TokenManager
 import com.example.proyecto_esfocar.data.remote.RetrofitClient
-import com.example.proyecto_esfocar.data.remote.SupabaseStorageService
 import com.example.proyecto_esfocar.data.repository.DocumentoRepository
 import com.example.proyecto_esfocar.data.repository.UsuarioRepository
 import com.example.proyecto_esfocar.ui.navigation.AppNavigation
@@ -29,8 +28,6 @@ class MainActivity : ComponentActivity() {
         val tokenManager = TokenManager(applicationContext)
         RetrofitClient.inicializar(tokenManager)
 
-        val supabaseStorageService = SupabaseStorageService(applicationContext)
-
         val database = EsfocarDatabase.getDatabase(this)
         val usuarioRepository = UsuarioRepository(database.usuarioDao(), tokenManager)
 
@@ -38,11 +35,11 @@ class MainActivity : ComponentActivity() {
             usuarioRepository.crearAdministradorDemo()
         }
 
-        val documentoRepository = DocumentoRepository(database.documentoDao())
+        val documentoRepository = DocumentoRepository(database.documentoDao(), applicationContext)
 
         val loginViewModel = LoginViewModel(usuarioRepository)
         val registroViewModel = RegistroViewModel(usuarioRepository)
-        val documentosViewModel = DocumentosViewModel(documentoRepository, supabaseStorageService, tokenManager)
+        val documentosViewModel = DocumentosViewModel(documentoRepository, tokenManager)
         val perfilViewModel = PerfilViewModel(usuarioRepository)
 
         setContent {
