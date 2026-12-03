@@ -140,7 +140,7 @@ fun AppNavigation(
             if (usuario != null) {
                 DocumentosScreen(
                     viewModel = documentosViewModel,
-                    esAdministrador = usuario.rol == "Administrador",
+                    esAdministrador = usuario.rol.equals("ADMINISTRADOR", ignoreCase = true),
                     onVolver = { navController.popBackStack() },
                     onIrAPerfil = { navController.navigate(Screen.Perfil.route) },
                     onIrAConfiguraciones = { navController.navigate(Screen.Configuraciones.route) }
@@ -154,7 +154,7 @@ fun AppNavigation(
 
         composable(Screen.GestionarUsuarios.route) {
             val usuario = usuarioActual
-            if (usuario != null && usuario.rol == "Administrador") {
+            if (usuario != null && usuario.rol.equals("ADMINISTRADOR", ignoreCase = true)) {
                 GestionarUsuariosScreen(
                     usuarioRepository = usuarioRepository,
                     onVolver = { navController.popBackStack() }
