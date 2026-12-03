@@ -26,6 +26,17 @@ class UsuarioRepository(
         RetrofitClient.usuarios.create(UsuarioApi::class.java)
     }
 
+    // Convertir fecha de ISO YYYY-MM-DD a formato UI DD/MM/AAAA
+    private fun convertirFechaISOaLocal(fechaISO: String?): String {
+        if (fechaISO.isNullOrBlank()) return ""
+        val partes = fechaISO.split("-")
+        return if (partes.size == 3) {
+            "${partes[2].padStart(2, '0')}/${partes[1].padStart(2, '0')}/${partes[0]}"
+        } else {
+            fechaISO
+        }
+    }
+
     // Convertir UsuarioDTO del backend a la entidad local Usuario sin contrasena
     private fun convertirDTOaUsuario(dto: UsuarioDTO): Usuario {
         val partesNombre = listOfNotNull(
@@ -49,7 +60,7 @@ class UsuarioRepository(
             rol = dto.rol ?: "Estudiante",
             telefono = dto.telefono ?: "",
             rut = dto.run ?: "",
-            fechaNacimiento = dto.fechaNacimiento ?: "",
+            fechaNacimiento = convertirFechaISOaLocal(dto.fechaNacimiento),
             direccion = dto.direccion ?: "",
             fotoPerfil = dto.fotoPerfilUrl ?: ""
         )
@@ -146,7 +157,7 @@ class UsuarioRepository(
         }
     }
 
-    // Consultar perfil de usuario autenticado desde ms-usuarios
+    // Consultar perfil de usuario autenticado desde ms-usuarios (GET /api/usuarios/perfil)
     suspend fun obtenerPerfilRemoto(): Result<Usuario> {
         return try {
             val response = usuarioApi.obtenerPerfil()
@@ -157,17 +168,52 @@ class UsuarioRepository(
                     usuarioDao.insertarUsuario(usuarioLocal)
                     Result.success(usuarioLocal)
                 } else {
-                    Result.failure(Exception("Perfil no encontrado"))
+                    Result.failure(Exception("Perfil no encontrado en la respuesta"))
                 }
             } else {
-                Result.failure(Exception("Error al obtener perfil (HTTP ${response.code()})"))
+                val errorBody = response.errorBody()?.string() ?: ""
+                val mensaje = when (response.code()) {
+                    401, 403 -> "No autorizado: inicie sesion nuevamente (HTTP ${response.code()})"
+                    else -> "Error al consultar perfil (HTTP ${response.code()}): $errorBody"
+                }
+                Result.failure(Exception(mensaje))
             }
+        } catch (e: IOException) {
+            Result.failure(Exception("Error de conexion: no se pudo contactar con ms-usuarios"))
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.failure(Exception("Error al consultar perfil remoto"))
         }
     }
 
-    // Actualizar perfil de usuario en ms-usuarios
+    // Consultar DTO directo del perfil autenticado desde ms-usuarios (preserva campos separados)
+    suspend fun obtenerPerfilDTO(): Result<UsuarioDTO> {
+        return try {
+            val response = usuarioApi.obtenerPerfil()
+            if (response.isSuccessful) {
+                val dto = response.body()
+                if (dto != null) {
+                    val usuarioLocal = convertirDTOaUsuario(dto)
+                    usuarioDao.insertarUsuario(usuarioLocal)
+                    Result.success(dto)
+                } else {
+                    Result.failure(Exception("Perfil vacio en la respuesta"))
+                }
+            } else {
+                val errorBody = response.errorBody()?.string() ?: ""
+                val mensaje = when (response.code()) {
+                    401, 403 -> "No autorizado: inicie sesion nuevamente (HTTP ${response.code()})"
+                    else -> "Error al consultar perfil (HTTP ${response.code()}): $errorBody"
+                }
+                Result.failure(Exception(mensaje))
+            }
+        } catch (e: IOException) {
+            Result.failure(Exception("Error de conexion: no se pudo contactar con ms-usuarios"))
+        } catch (e: Exception) {
+            Result.failure(Exception("Error al consultar perfil remoto"))
+        }
+    }
+
+    // Actualizar perfil de usuario en ms-usuarios (PUT /api/usuarios/perfil)
     suspend fun actualizarPerfilRemoto(perfilDTO: PerfilUpdateDTO): Result<Usuario> {
         return try {
             val response = usuarioApi.actualizarPerfil(perfilDTO)
@@ -178,13 +224,23 @@ class UsuarioRepository(
                     usuarioDao.actualizarUsuario(usuarioLocal)
                     Result.success(usuarioLocal)
                 } else {
-                    Result.failure(Exception("Respuesta vacia al actualizar perfil"))
+                    // Si el backend responde 200 OK sin cuerpo, consultar perfil con GET
+                    obtenerPerfilRemoto()
                 }
             } else {
-                Result.failure(Exception("Error al actualizar perfil (HTTP ${response.code()})"))
+                val errorBody = response.errorBody()?.string() ?: ""
+                val mensajeError = when (response.code()) {
+                    400 -> if (errorBody.isNotBlank()) "Datos invalidos: $errorBody" else "Datos invalidos para la actualizacion (HTTP 400)"
+                    401, 403 -> "No autorizado: token invalido o expirado (HTTP ${response.code()})"
+                    500 -> "Error interno del servidor backend (HTTP 500)"
+                    else -> "Error al actualizar perfil en el servidor (HTTP ${response.code()})"
+                }
+                Result.failure(Exception(mensajeError))
             }
+        } catch (e: IOException) {
+            Result.failure(Exception("Error de conexion: no se pudo conectar con ms-usuarios"))
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.failure(Exception("Error inesperado al actualizar perfil"))
         }
     }
 

@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -38,6 +39,7 @@ fun guardarBitmapEnCache(context: Context, bitmap: Bitmap): String {
     return Uri.fromFile(archivo).toString()
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PerfilScreen(
     usuario: Usuario,
@@ -48,7 +50,10 @@ fun PerfilScreen(
 ) {
     val context = LocalContext.current
 
-    val nombre by viewModel.nombre.collectAsState()
+    val primerNombre by viewModel.primerNombre.collectAsState()
+    val segundoNombre by viewModel.segundoNombre.collectAsState()
+    val primerApellido by viewModel.primerApellido.collectAsState()
+    val segundoApellido by viewModel.segundoApellido.collectAsState()
     val email by viewModel.email.collectAsState()
     val telefono by viewModel.telefono.collectAsState()
     val rut by viewModel.rut.collectAsState()
@@ -59,6 +64,8 @@ fun PerfilScreen(
     val guardando by viewModel.guardando.collectAsState()
 
     var mostrarOpcionesFoto by remember { mutableStateOf(false) }
+    var mostrarDatePicker by remember { mutableStateOf(false) }
+    val datePickerState = rememberDatePickerState()
 
     val galeriaLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -77,6 +84,7 @@ fun PerfilScreen(
 
     LaunchedEffect(usuario.id) {
         viewModel.cargarUsuario(usuario)
+        viewModel.cargarPerfilRemoto()
     }
 
     Scaffold(
@@ -103,7 +111,9 @@ fun PerfilScreen(
         ) {
             Text(
                 text = "Mis datos personales",
-                style = MaterialTheme.typography.headlineSmall
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -119,12 +129,12 @@ fun PerfilScreen(
                         .size(120.dp)
                         .clip(CircleShape)
                         .border(3.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                        .clickable { mostrarOpcionesFoto = true },
+                        .clickable(enabled = !guardando) { mostrarOpcionesFoto = true },
                     contentScale = ContentScale.Crop
                 )
 
                 FloatingActionButton(
-                    onClick = { mostrarOpcionesFoto = true },
+                    onClick = { if (!guardando) mostrarOpcionesFoto = true },
                     modifier = Modifier.size(36.dp),
                     shape = CircleShape,
                     containerColor = MaterialTheme.colorScheme.primary
@@ -133,39 +143,93 @@ fun PerfilScreen(
                 }
             }
 
-            TextButton(onClick = { mostrarOpcionesFoto = true }) {
+            TextButton(
+                onClick = { if (!guardando) mostrarOpcionesFoto = true },
+                enabled = !guardando
+            ) {
                 Text("Cambiar foto de perfil")
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            // 1. RUT (Solo Lectura)
             OutlinedTextField(
-                value = nombre,
-                onValueChange = viewModel::cambiarNombre,
-                label = { Text("Nombre completo") },
+                value = rut,
+                onValueChange = { },
+                label = { Text("RUT (No editable)") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                enabled = !guardando
+                enabled = false
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
+            // 2. Correo (Solo Lectura)
             OutlinedTextField(
                 value = email,
-                onValueChange = viewModel::cambiarEmail,
-                label = { Text("Correo electrónico") },
+                onValueChange = { },
+                label = { Text("Correo electronico (No editable)") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                enabled = false
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // 3. Primer Nombre
+            OutlinedTextField(
+                value = primerNombre,
+                onValueChange = viewModel::cambiarPrimerNombre,
+                label = { Text("Primer Nombre *") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
                 enabled = !guardando
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
+            // 4. Segundo Nombre
+            OutlinedTextField(
+                value = segundoNombre,
+                onValueChange = viewModel::cambiarSegundoNombre,
+                label = { Text("Segundo Nombre (Opcional)") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                enabled = !guardando
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // 5. Primer Apellido
+            OutlinedTextField(
+                value = primerApellido,
+                onValueChange = viewModel::cambiarPrimerApellido,
+                label = { Text("Primer Apellido *") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                enabled = !guardando
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // 6. Segundo Apellido
+            OutlinedTextField(
+                value = segundoApellido,
+                onValueChange = viewModel::cambiarSegundoApellido,
+                label = { Text("Segundo Apellido (Opcional)") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                enabled = !guardando
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // 7. Telefono
             OutlinedTextField(
                 value = telefono,
                 onValueChange = viewModel::cambiarTelefono,
-                label = { Text("Teléfono") },
+                label = { Text("Telefono") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 enabled = !guardando
@@ -173,32 +237,42 @@ fun PerfilScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            OutlinedTextField(
-                value = rut,
-                onValueChange = viewModel::cambiarRut,
-                label = { Text("RUT") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                enabled = !guardando
-            )
+            // 8. Fecha de Nacimiento con Selector
+            Box(modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = fechaNacimiento,
+                    onValueChange = { },
+                    readOnly = true,
+                    label = { Text("Fecha de nacimiento") },
+                    placeholder = { Text("DD/MM/AAAA") },
+                    trailingIcon = {
+                        IconButton(
+                            onClick = { if (!guardando) mostrarDatePicker = true },
+                            enabled = !guardando
+                        ) {
+                            Text("📅")
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    enabled = !guardando
+                )
+                if (!guardando) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clickable { mostrarDatePicker = true }
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            OutlinedTextField(
-                value = fechaNacimiento,
-                onValueChange = viewModel::cambiarFechaNacimiento,
-                label = { Text("Fecha de nacimiento") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                enabled = !guardando
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
+            // 9. Direccion
             OutlinedTextField(
                 value = direccion,
                 onValueChange = viewModel::cambiarDireccion,
-                label = { Text("Dirección") },
+                label = { Text("Direccion") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 enabled = !guardando
@@ -209,8 +283,13 @@ fun PerfilScreen(
             if (mensaje.isNotBlank()) {
                 Text(
                     text = mensaje,
-                    color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.bodyMedium
+                    color = if (mensaje.contains("exito", ignoreCase = true) || mensaje.contains("correctamente", ignoreCase = true)) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.error
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -218,7 +297,9 @@ fun PerfilScreen(
 
             Button(
                 onClick = viewModel::guardarCambios,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp),
                 enabled = !guardando
             ) {
                 if (guardando) {
@@ -246,7 +327,7 @@ fun PerfilScreen(
             AlertDialog(
                 onDismissRequest = { mostrarOpcionesFoto = false },
                 title = { Text("Foto de Perfil") },
-                text = { Text("¿Desde dónde deseas obtener tu foto?") },
+                text = { Text("¿Desde donde deseas obtener tu foto?") },
                 confirmButton = {
                     TextButton(onClick = {
                         mostrarOpcionesFoto = false
@@ -260,10 +341,33 @@ fun PerfilScreen(
                         mostrarOpcionesFoto = false
                         galeriaLauncher.launch("image/*")
                     }) {
-                        Text("🖼️ Galería")
+                        Text("🖼️ Galeria")
                     }
                 }
             )
+        }
+
+        if (mostrarDatePicker) {
+            DatePickerDialog(
+                onDismissRequest = { mostrarDatePicker = false },
+                confirmButton = {
+                    TextButton(onClick = {
+                        datePickerState.selectedDateMillis?.let { milis ->
+                            viewModel.cambiarFechaNacimiento(formatearFechaMilisegundos(milis))
+                        }
+                        mostrarDatePicker = false
+                    }) {
+                        Text("Aceptar")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { mostrarDatePicker = false }) {
+                        Text("Cancelar")
+                    }
+                }
+            ) {
+                DatePicker(state = datePickerState)
+            }
         }
     }
 }

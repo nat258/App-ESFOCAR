@@ -6,6 +6,7 @@ data class PerfilUpdateDTO(
     val segundoNombre: String? = null,
     val primerApellido: String? = null,
     val segundoApellido: String? = null,
+    val correo: String? = null,
     val telefono: String? = null,
     val fechaNacimiento: String? = null,
     val direccion: String? = null,
