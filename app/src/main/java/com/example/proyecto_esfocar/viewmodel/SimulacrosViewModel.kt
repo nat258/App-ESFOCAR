@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+// ViewModel para la gestion de pruebas simuladas y ensayos
 class SimulacrosViewModel(
     private val repository: EvaluacionesRepository
 ) : ViewModel() {
@@ -57,27 +58,56 @@ class SimulacrosViewModel(
         }
     }
 
+    // Iniciar o continuar un ensayo verificando primero si existe un intento en progreso
     fun iniciarOContinuarEnsayo(idEnsayo: Int) {
         viewModelScope.launch {
-            _cargando.value = true
+            // Limpiar estado de intento previo antes de consultar para el usuario actual
+            _intentoActual.value = null
+            _preguntas.value = emptyList()
+            _resultado.value = null
+            _revision.value = null
+            _indicePregunta.value = 0
             _mensajeError.value = null
+            _cargando.value = true
 
             val resProgreso = repository.obtenerIntentoEnProgreso(idEnsayo)
-            if (resProgreso.isSuccess && resProgreso.getOrNull() != null) {
-                val intento = resProgreso.getOrThrow()
+            resProgreso.onSuccess { intento ->
                 _intentoActual.value = intento
-                cargarPreguntas(intento.idIntento)
-            } else {
-                val resNuevo = repository.crearIntento(idEnsayo)
-                resNuevo.onSuccess { intento ->
-                    _intentoActual.value = intento
-                    cargarPreguntas(intento.idIntento)
-                }.onFailure { err ->
-                    _mensajeError.value = err.message
+                when {
+                    intento.expirado || intento.estado == "VENCIDO" -> {
+                        _mensajeError.value = "El tiempo de esta prueba ha expirado."
+                    }
+                    intento.estado == "FINALIZADO" -> {
+                        cargarResultado(intento.idIntento)
+                    }
+                    intento.estado == "ABANDONADO" -> {
+                        _mensajeError.value = "Este intento fue abandonado y no se pueden enviar mas respuestas."
+                    }
+                    else -> {
+                        cargarPreguntas(intento.idIntento)
+                    }
+                }
+            }.onFailure { err ->
+                val msg = err.message ?: ""
+                // Tratar UNICAMENTE 404 como no hay intento en progreso para el usuario autenticado
+                if (msg.contains("404") || msg.contains("no encontrado", ignoreCase = true)) {
+                    crearNuevoIntento(idEnsayo)
+                } else {
+                    _mensajeError.value = msg
                 }
             }
 
             _cargando.value = false
+        }
+    }
+
+    private suspend fun crearNuevoIntento(idEnsayo: Int) {
+        val resNuevo = repository.crearIntento(idEnsayo)
+        resNuevo.onSuccess { intento ->
+            _intentoActual.value = intento
+            cargarPreguntas(intento.idIntento)
+        }.onFailure { err ->
+            _mensajeError.value = err.message
         }
     }
 
@@ -86,9 +116,14 @@ class SimulacrosViewModel(
             _cargando.value = true
             val res = repository.obtenerPreguntasIntento(idIntento)
             res.onSuccess { lista ->
-                _preguntas.value = lista
-                val primerPendiente = lista.indexOfFirst { !it.respondida }
-                _indicePregunta.value = if (primerPendiente >= 0) primerPendiente else 0
+                if (lista.isEmpty()) {
+                    _mensajeError.value = "Esta prueba simulada aun no contiene preguntas cargadas en el servidor."
+                    _preguntas.value = emptyList()
+                } else {
+                    _preguntas.value = lista
+                    val primerPendiente = lista.indexOfFirst { !it.respondida }
+                    _indicePregunta.value = if (primerPendiente >= 0) primerPendiente else 0
+                }
             }.onFailure { err ->
                 _mensajeError.value = err.message
             }
@@ -177,6 +212,16 @@ class SimulacrosViewModel(
             }
             _cargando.value = false
         }
+    }
+
+    // Reiniciar completamente el estado del intento al cambiar de cuenta o cerrar sesion
+    fun resetearEstado() {
+        _intentoActual.value = null
+        _preguntas.value = emptyList()
+        _indicePregunta.value = 0
+        _resultado.value = null
+        _revision.value = null
+        _mensajeError.value = null
     }
 
     fun limpiarError() {

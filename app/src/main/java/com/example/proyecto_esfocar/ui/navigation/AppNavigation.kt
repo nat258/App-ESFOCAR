@@ -55,6 +55,8 @@ fun AppNavigation(
                 viewModel = loginViewModel,
                 onLoginExitoso = { usuario ->
                     usuarioActual = usuario
+                    simulacrosViewModel.resetearEstado()
+                    triviaViewModel.resetearEstado()
                     navController.navigate(Screen.Home.route) {
                         popUpTo(Screen.Login.route) { inclusive = true }
                     }
@@ -68,6 +70,8 @@ fun AppNavigation(
                 viewModel = registroViewModel,
                 onRegistroExitoso = { usuarioCreado ->
                     usuarioActual = usuarioCreado
+                    simulacrosViewModel.resetearEstado()
+                    triviaViewModel.resetearEstado()
                     navController.navigate(Screen.Home.route) {
                         popUpTo(Screen.Registro.route) { inclusive = true }
                     }
@@ -89,6 +93,8 @@ fun AppNavigation(
                     onIrAConfiguraciones = { navController.navigate(Screen.Configuraciones.route) },
                     onCerrarSesion = {
                         usuarioActual = null
+                        simulacrosViewModel.resetearEstado()
+                        triviaViewModel.resetearEstado()
                         navController.navigate(Screen.Login.route) {
                             popUpTo(navController.graph.id) { inclusive = true }
                         }
@@ -208,6 +214,8 @@ fun AppNavigation(
                 onIrADocumentos = { navController.navigate(Screen.CentroPractica.route) },
                 onCerrarSesion = {
                     usuarioActual = null
+                    simulacrosViewModel.resetearEstado()
+                    triviaViewModel.resetearEstado()
                     navController.navigate(Screen.Login.route) {
                         popUpTo(navController.graph.id) { inclusive = true }
                     }

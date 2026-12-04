@@ -9,6 +9,7 @@ import kotlinx.coroutines.withContext
 import retrofit2.Response
 import java.io.IOException
 
+// Repositorio para gestionar solicitudes a ms-evaluaciones
 class EvaluacionesRepository {
 
     private val api: EvaluacionesApi by lazy {
@@ -23,7 +24,6 @@ class EvaluacionesRepository {
                 if (body != null) {
                     Result.success(body)
                 } else {
-                    // Para endpoints que pueden retornar Void o null en cuerpos válidos
                     @Suppress("UNCHECKED_CAST")
                     Result.success(Unit as T)
                 }
@@ -31,11 +31,12 @@ class EvaluacionesRepository {
                 val code = response.code()
                 val errorBody = response.errorBody()?.string() ?: ""
                 val msg = when (code) {
-                    400 -> "Solicitud incorrecta (HTTP 400): $errorBody"
-                    401 -> "Sesión inválida o vencida (HTTP 401)"
-                    403 -> "Acceso denegado (HTTP 403)"
-                    404 -> "Recurso no encontrado (HTTP 404)"
-                    409 -> "Conflicto o intento ya respondido/finalizado (HTTP 409)"
+                    400 -> if (errorBody.isNotBlank()) "Solicitud incorrecta: $errorBody" else "Solicitud incorrecta (HTTP 400)"
+                    401 -> "Sesion invalida o vencida. Inicie sesion nuevamente (HTTP 401)"
+                    403 -> "Acceso denegado: No posee permisos para realizar esta accion (HTTP 403)"
+                    404 -> if (errorBody.isNotBlank()) "Recurso no encontrado: $errorBody" else "Recurso no encontrado (HTTP 404)"
+                    409 -> if (errorBody.isNotBlank()) "Conflicto: $errorBody" else "Conflicto o intento ya finalizado (HTTP 409)"
+                    500 -> "Error interno del servidor de evaluaciones (HTTP 500)"
                     503 -> "Servicio de evaluaciones no disponible (HTTP 503)"
                     else -> "Error en servidor (HTTP $code): $errorBody"
                 }
@@ -44,7 +45,7 @@ class EvaluacionesRepository {
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
-            Result.failure(Exception("Error de conexión con ms-evaluaciones: ${e.message}", e))
+            Result.failure(Exception("Error de conexion con ms-evaluaciones: ${e.message}", e))
         } catch (e: Exception) {
             Result.failure(Exception("Error inesperado: ${e.message}", e))
         }
