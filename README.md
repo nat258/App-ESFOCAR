@@ -1,51 +1,72 @@
-# 🇨🇱 ESFOCAR App
+# ESFOCAR App
 
-Aplicación móvil Android de apoyo al estudio para la Escuela de Formación de Carabineros (ESFOCAR). El proyecto busca facilitar el repaso de contenidos y el acceso a material de estudio mediante una interfaz móvil con navegación, gestión local de usuarios y documentos.
+Aplicación móvil Android desarrollada con Kotlin para apoyar el estudio y el repaso de contenidos de la Escuela de Formación de Carabineros (ESFOCAR). El proyecto presenta juegos y actividades tipo trivia para hacer el aprendizaje más interactivo y facilitar la revisión de temas.
 
-> **Aviso:** este proyecto es un MVP académico y no está conectado a sistemas institucionales oficiales. No debe utilizarse para almacenar información sensible ni como sistema institucional.
+> **Proyecto académico:** ESFOCAR App es un MVP educativo y no está conectado oficialmente con sistemas institucionales de Carabineros.
 
-## Funcionalidades
+## Características
 
-- Pantallas de bienvenida, registro e inicio de sesión.
-- Navegación entre las secciones de la aplicación.
-- Gestión de perfiles y usuarios con roles.
-- Herramientas de administración para consultar, editar y eliminar cuentas de estudiantes y profesores.
-- Gestión de documentos de estudio, incluyendo selección y apertura de archivos PDF.
-- Persistencia local de datos con Room y SQLite.
-- Interfaz construida con Jetpack Compose y Material Design 3.
+- Experiencia de estudio basada en preguntas y trivias.
+- Juegos educativos para repasar contenidos.
+- Pantallas de inicio de sesión y registro.
+- Gestión de perfiles y diferentes tipos de usuarios.
+- Administración de cuentas de estudiantes y profesores.
+- Gestión y consulta de documentos de estudio en PDF.
+- Almacenamiento local de datos.
+- Interfaz moderna construida con Jetpack Compose.
 
-La disponibilidad de algunas acciones puede depender del rol del usuario.
+## Tecnologías utilizadas
 
-## Tecnologías
-
-- **Kotlin** y **Android Studio**
-- **Jetpack Compose** y **Material Design 3**
-- **Navigation Compose** para la navegación
-- **Room** con **SQLite** para almacenamiento local
-- **KSP** para el procesamiento de código de Room
-- **Gradle Kotlin DSL** para la configuración del proyecto
+- **Kotlin** — lenguaje principal.
+- **Android Studio** — entorno de desarrollo.
+- **Jetpack Compose** — construcción declarativa de la interfaz.
+- **Material Design 3** — componentes y diseño visual.
+- **Navigation Compose** — navegación entre pantallas.
+- **Room** y **SQLite** — persistencia local de datos.
+- **KSP** — generación de código para Room.
+- **Retrofit** y **Gson** — comunicación HTTP y procesamiento JSON.
+- **Coil** — carga y visualización de imágenes.
+- **Gradle Kotlin DSL** — configuración automatizada del proyecto.
 
 ## Requisitos
 
-- Android Studio compatible con Android Gradle Plugin 9.4.1.
-- JDK 11 o una versión compatible con la configuración de Android Gradle Plugin instalada.
-- Android SDK 37 para compilar el proyecto.
-- Un emulador o dispositivo Android con API 26 o superior para ejecutar la aplicación.
+Antes de ejecutar el proyecto necesitas:
 
-## Configuración y ejecución
+- **Android Studio** actualizado.
+- **JDK 11** o una versión compatible.
+- **Android SDK 37**.
+- Un emulador o dispositivo físico con **Android 8.0/API 26** o superior.
+- Conexión a Internet solo si se utilizan funciones que dependen de servicios remotos.
 
-1. Clona el repositorio:
+## Instalación y ejecución
 
-   ```bash
-   git clone https://github.com/nat258/App-ESFOCAR.git
-   cd App-ESFOCAR
-   ```
+### 1. Clonar el repositorio
 
-2. Abre el proyecto en Android Studio y espera a que Gradle termine la sincronización.
-3. Selecciona un emulador o conecta un dispositivo Android (API 26 o superior).
-4. Ejecuta la configuración `app` desde Android Studio.
+Abre una terminal y ejecuta:
 
-También puedes compilar desde la terminal con el Gradle Wrapper:
+```bash
+git clone https://github.com/nat258/App-ESFOCAR.git
+cd App-ESFOCAR
+```
+
+### 2. Abrir el proyecto
+
+1. Abre Android Studio.
+2. Selecciona **Open** o **Abrir**.
+3. Busca la carpeta `App-ESFOCAR` recién creada.
+4. Espera a que Android Studio sincronice Gradle y descargue las dependencias necesarias.
+
+### 3. Ejecutar la aplicación
+
+Puedes utilizar cualquiera de estas opciones:
+
+- Conecta un teléfono Android con la depuración USB habilitada.
+- Crea un dispositivo virtual desde el **Device Manager** de Android Studio.
+- Presiona el botón **Run** y selecciona `app` como configuración.
+
+### 4. Compilar desde la terminal
+
+En Linux o macOS:
 
 ```bash
 ./gradlew assembleDebug
@@ -57,43 +78,99 @@ En Windows:
 gradlew.bat assembleDebug
 ```
 
-El APK de depuración se genera en `app/build/outputs/apk/debug/`.
+El APK de prueba se generará en:
+
+```text
+app/build/outputs/apk/debug/
+```
+
+## Configuración opcional de servicios externos
+
+El proyecto admite valores de Supabase definidos como variables locales. Si necesitas utilizarlos, crea o modifica el archivo `local.properties` en la raíz del proyecto y agrega:
+
+```properties
+SUPABASE_URL=TU_URL_DE_SUPABASE
+SUPABASE_PUBLISHABLE_KEY=TU_CLAVE_PUBLICABLE
+```
+
+El archivo `local.properties` no debe subirse al repositorio porque puede contener datos locales o información privada.
+
+> La aplicación también utiliza persistencia local con Room, por lo que algunos datos pueden funcionar sin conexión.
 
 ## Estructura del proyecto
 
 ```text
 .
 ├── app/
-│   └── src/main/
-│       ├── java/com/example/proyecto_esfocar/
-│       │   ├── data/       # Acceso y persistencia de datos
-│       │   ├── model/      # Modelos de la aplicación
-│       │   ├── ui/         # Pantallas, componentes, navegación y tema
-│       │   └── viewmodel/  # Estado y lógica de presentación
-│       └── res/            # Recursos Android
-├── gradle/                 # Catálogo de versiones y configuración de Gradle
+│   └── src/
+│       └── main/
+│           ├── java/com/example/proyecto_esfocar/
+│           │   ├── data/       # Bases de datos y repositorios
+│           │   ├── model/      # Entidades y modelos de datos
+│           │   ├── ui/         # Pantallas y componentes Compose
+│           │   ├── util/       # Funciones y utilidades
+│           │   ├── viewmodel/  # Estado y lógica de presentación
+│           │   └── MainActivity.kt
+│           ├── res/            # Iconos, estilos y otros recursos
+│           └── AndroidManifest.xml
+├── gradle/
+│   └── libs.versions.toml      # Versiones de dependencias
 ├── build.gradle.kts
 └── settings.gradle.kts
 ```
 
 ## Pruebas
 
-Para ejecutar las pruebas locales disponibles:
+Para ejecutar las pruebas locales:
 
 ```bash
 ./gradlew test
 ```
 
-Para ejecutar las pruebas instrumentadas, con un emulador o dispositivo conectado:
+Para ejecutar las pruebas instrumentadas con un emulador o dispositivo conectado:
 
 ```bash
 ./gradlew connectedAndroidTest
 ```
 
-## Estado y alcance
+## Generar una versión APK
 
-Este repositorio es un proyecto académico en desarrollo. Las cuentas y los documentos se manejan localmente; la aplicación no autentica contra servicios institucionales ni sincroniza datos con un servidor.
+Para generar una APK de depuración:
+
+```bash
+./gradlew assembleDebug
+```
+
+El archivo generado tendrá una extensión `.apk` y podrá instalarse en dispositivos compatibles para pruebas.
+
+## Alcance del proyecto
+
+La aplicación está orientada a fines académicos y de aprendizaje. Antes de utilizarla en un entorno real deberían revisarse:
+
+- La seguridad de las cuentas y contraseñas.
+- La protección de datos personales.
+- La validez y procedencia del contenido educativo.
+- La configuración de servicios externos.
+- Las políticas institucionales de uso.
+
+## Contribuciones
+
+Las contribuciones son bienvenidas:
+
+1. Haz un fork del repositorio.
+2. Crea una rama con tu cambio:
+
+   ```bash
+   git checkout -b feature/nueva-funcionalidad
+   ```
+
+3. Realiza y prueba tus modificaciones.
+4. Envía un Pull Request describiendo claramente el cambio.
+
+## Autor
+
+Proyecto desarrollado por [nat258](https://github.com/nat258).
 
 ## Licencia
 
-No se ha especificado una licencia para este repositorio. Consulta al equipo propietario antes de reutilizar o distribuir el código.
+Este repositorio no incluye actualmente una licencia. Antes de copiar, modificar o distribuir el código, consulta al propietario del proyecto.
