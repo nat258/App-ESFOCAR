@@ -199,6 +199,17 @@ class TriviaViewModel(
         }
     }
 
+    fun resetearEstado() {
+        _triviaHoy.value = null
+        _intentoActual.value = null
+        _preguntas.value = emptyList()
+        _indicePregunta.value = 0
+        _ultimaRespuesta.value = null
+        _resultado.value = null
+        _revision.value = null
+        _mensajeError.value = null
+    }
+
     fun limpiarError() {
         _mensajeError.value = null
     }
