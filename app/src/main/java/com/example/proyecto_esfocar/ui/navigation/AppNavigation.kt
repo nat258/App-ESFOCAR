@@ -179,9 +179,14 @@ fun AppNavigation(
         composable(Screen.Documentos.route) {
             val usuario = usuarioActual
             if (usuario != null) {
+                val rol = usuario.rol
+                val esAdmin = rol.equals("ADMINISTRADOR", ignoreCase = true)
+                val esProfesor = rol.equals("PROFESOR", ignoreCase = true)
+
                 DocumentosScreen(
                     viewModel = documentosViewModel,
-                    esAdministrador = usuario.rol.equals("ADMINISTRADOR", ignoreCase = true),
+                    puedeSubirDocumentos = esAdmin || esProfesor,
+                    puedeEliminarDocumentos = esAdmin,
                     onVolver = { navController.popBackStack() },
                     onIrAPerfil = { navController.navigate(Screen.Perfil.route) },
                     onIrAConfiguraciones = { navController.navigate(Screen.Configuraciones.route) }

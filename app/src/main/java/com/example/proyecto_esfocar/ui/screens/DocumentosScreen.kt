@@ -34,7 +34,8 @@ import com.example.proyecto_esfocar.viewmodel.DocumentosViewModel
 @Composable
 fun DocumentosScreen(
     viewModel: DocumentosViewModel,
-    esAdministrador: Boolean,
+    puedeSubirDocumentos: Boolean = false,
+    puedeEliminarDocumentos: Boolean = false,
     onVolver: () -> Unit,
     onIrAPerfil: () -> Unit,
     onIrAConfiguraciones: () -> Unit
@@ -123,7 +124,7 @@ fun DocumentosScreen(
             )
         },
         floatingActionButton = {
-            if (esAdministrador) {
+            if (puedeSubirDocumentos) {
                 FloatingActionButton(
                     onClick = { mostrarDialogo = true },
                     containerColor = MaterialTheme.colorScheme.primary
@@ -212,7 +213,7 @@ fun DocumentosScreen(
                     items(documentos) { doc ->
                         DocumentoItem(
                             documento = doc,
-                            esAdministrador = esAdministrador,
+                            esAdministrador = puedeEliminarDocumentos,
                             onDeleteClick = { viewModel.eliminarDocumento(it) },
                             onAbrirClick = { documento -> abrirPDF(documento.url) }
                         )
@@ -327,7 +328,6 @@ fun DocumentosScreen(
                                     categoriaNombre = catInput.trim(),
                                     uriPdf = archivoSeleccionado
                                 )
-                                // NO cerrar el diálogo inmediatamente; se cerrará cuando el servidor confirme (subidaExitosa)
                             }
                         },
                         enabled = tituloInput.isNotBlank() && catInput.isNotBlank() && archivoSeleccionado != null && !cargando

@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-// ViewModel para la consulta, creacion, subida de PDF via ms-documentos y eliminacion de documentos
+// ViewModel para la gestion de documentos de estudio
 class DocumentosViewModel(
     private val repository: DocumentoRepository,
     private val tokenManager: TokenManager? = null
@@ -83,14 +83,13 @@ class DocumentosViewModel(
         }
     }
 
-    // Subir archivo PDF a ms-documentos (/api/documentos/subir-pdf) y registrar documento en Neon (/api/documentos)
+    // Subir archivo PDF a ms-documentos y registrar documento en Neon
     fun agregarDocumentoConPdf(
         titulo: String,
         descripcion: String,
         categoriaNombre: String,
         uriPdf: Uri?
     ) {
-        // Evitar solicitudes duplicadas mientras se realiza la subida
         if (_cargando.value) return
 
         viewModelScope.launch {
@@ -136,14 +135,17 @@ class DocumentosViewModel(
                     return@launch
                 }
 
-                // 7. Validar que el rol sea ADMINISTRADOR, ignorando mayúsculas/minúsculas
+                // 7. Validar que el rol sea ADMINISTRADOR o PROFESOR
                 val rolUsuario = tokenManager.obtenerUserRole() ?: ""
-                if (!rolUsuario.equals("ADMINISTRADOR", ignoreCase = true)) {
-                    _mensajeError.value = "Acceso denegado: Se requiere rol de Administrador para realizar esta acción"
+                val esAdmin = rolUsuario.equals("ADMINISTRADOR", ignoreCase = true)
+                val esProfesor = rolUsuario.equals("PROFESOR", ignoreCase = true)
+
+                if (!esAdmin && !esProfesor) {
+                    _mensajeError.value = "Acceso denegado: Se requiere rol de Profesor o Administrador para subir material"
                     return@launch
                 }
 
-                // 8 & 9. Subir el PDF mediante DocumentoRepository y obtener la URL retornada
+                // 8 & 9. Subir el PDF mediante DocumentoRepository
                 val resultadoSubida = repository.subirPdfRemoto(uriPdf)
                 if (resultadoSubida.isFailure) {
                     _mensajeError.value = resultadoSubida.exceptionOrNull()?.message ?: "Error al subir el archivo PDF al servidor"
@@ -156,7 +158,7 @@ class DocumentosViewModel(
                     return@launch
                 }
 
-                // 10 & 11. Registrar el documento mediante crearDocumentoRemoto() en Neon (solo información confirmada)
+                // 10 & 11. Registrar el documento en el backend ms-documentos
                 val resultadoRemoto = repository.crearDocumentoRemoto(
                     titulo = titulo.trim(),
                     descripcion = descripcion.trim(),
@@ -171,7 +173,6 @@ class DocumentosViewModel(
                     _subidaExitosa.value = true
                     sincronizarDocumentos()
                 }.onFailure { error ->
-                    // No guardar localmente como si la creación remota hubiera sido exitosa cuando esta falle
                     _mensajeError.value = "El PDF se subió correctamente, pero falló el registro del documento: ${error.message}"
                 }
 
@@ -185,7 +186,7 @@ class DocumentosViewModel(
         }
     }
 
-    // Sobrecarga de compatibilidad que redirige o valida correctamente
+    // Sobrecarga de compatibilidad
     fun agregarDocumento(
         titulo: String,
         descripcion: String,
@@ -210,13 +211,18 @@ class DocumentosViewModel(
 
     // Eliminar documento remoto y local
     fun eliminarDocumento(documento: Documento) {
+        val rolUsuario = tokenManager?.obtenerUserRole() ?: ""
+        if (!rolUsuario.equals("ADMINISTRADOR", ignoreCase = true)) {
+            _mensajeError.value = "Acceso denegado: Solo el Administrador puede eliminar documentos"
+            return
+        }
+
         viewModelScope.launch {
             repository.eliminarDocumentoRemoto(documento)
             sincronizarDocumentos()
         }
     }
 
-    // Limpiar mensaje de error
     fun limpiarMensajeError() {
         _mensajeError.value = null
     }

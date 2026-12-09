@@ -253,6 +253,8 @@ fun SimulacrosScreen(
                         Box(modifier = Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator()
                         }
+                    } else if (mensajeError != null && ensayos.isEmpty()) {
+                        // El error ya esta desplegado arriba en la tarjeta roja
                     } else if (ensayos.isEmpty()) {
                         Box(modifier = Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
                             Text("No hay pruebas simuladas disponibles")

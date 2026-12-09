@@ -1,8 +1,10 @@
 package com.example.proyecto_esfocar.data.repository
 
+import android.util.Log
 import com.example.proyecto_esfocar.data.remote.RetrofitClient
 import com.example.proyecto_esfocar.data.remote.api.EvaluacionesApi
 import com.example.proyecto_esfocar.data.remote.dto.*
+import com.google.gson.JsonParser
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -30,6 +32,7 @@ class EvaluacionesRepository {
             } else {
                 val code = response.code()
                 val errorBody = response.errorBody()?.string() ?: ""
+                logDiagnosticError(response, errorBody)
                 val msg = when (code) {
                     400 -> if (errorBody.isNotBlank()) "Solicitud incorrecta: $errorBody" else "Solicitud incorrecta (HTTP 400)"
                     401 -> "Sesion invalida o vencida. Inicie sesion nuevamente (HTTP 401)"
@@ -49,6 +52,73 @@ class EvaluacionesRepository {
         } catch (e: Exception) {
             Result.failure(Exception("Error inesperado: ${e.message}", e))
         }
+    }
+
+    private fun logDiagnosticError(response: Response<*>, errorBody: String) {
+        val request = response.raw().request
+        if (request.url.port != EVALUACIONES_PORT) return
+
+        val errorJson = try {
+            JsonParser.parseString(errorBody)
+                .takeIf { it.isJsonObject }
+                ?.asJsonObject
+        } catch (_: RuntimeException) {
+            null
+        }
+        val error = errorJson?.get("error")
+            ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
+            ?.asString
+            .orEmpty()
+        val message = errorJson?.get("message")
+            ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
+            ?.asString
+            .orEmpty()
+
+        Log.w(
+            DIAGNOSTIC_TAG,
+            "status=${response.code()} " +
+                "error=${sanitizeDiagnosticValue(error)} " +
+                "message=${sanitizeDiagnosticValue(message)} " +
+                "path=${diagnosticPath(request.url.encodedPath)}"
+        )
+    }
+
+    private fun sanitizeDiagnosticValue(value: String): String =
+        value
+            .replace(Regex("[\\r\\n\\t]"), " ")
+            .replace(
+                Regex("""(?i)\bBearer\s+[^\s,;]+"""),
+                "Bearer [REDACTED]"
+            )
+            .replace(
+                Regex("""\beyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b"""),
+                "[REDACTED]"
+            )
+            .replace(
+                Regex("""(?i)[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}"""),
+                "[EMAIL]"
+            )
+            .replace(
+                Regex("""(?i)\b(password|secret|token|authorization|cookie)\s*[:=]\s*[^,\s;]+"""),
+                "$1=[REDACTED]"
+            )
+            .replace(Regex("""\b\d{7,}\b"""), "[NUMBER]")
+            .take(MAX_DIAGNOSTIC_FIELD_LENGTH)
+
+    private fun diagnosticPath(path: String): String =
+        path.split('/').joinToString("/") { segment ->
+            when {
+                segment.isEmpty() -> ""
+                segment.all(Char::isDigit) -> "{id}"
+                else -> segment.filterNot(Character::isISOControl)
+            }
+        }.take(MAX_DIAGNOSTIC_PATH_LENGTH)
+
+    private companion object {
+        const val DIAGNOSTIC_TAG = "ESFOCAR_HTTP_DIAGNOSTICO"
+        const val EVALUACIONES_PORT = 8082
+        const val MAX_DIAGNOSTIC_FIELD_LENGTH = 160
+        const val MAX_DIAGNOSTIC_PATH_LENGTH = 200
     }
 
     suspend fun obtenerEnsayos(): Result<List<EnsayoDTO>> = withContext(Dispatchers.IO) {
