@@ -6,12 +6,12 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 
-// Singleton para crear y gestionar clientes Retrofit conectados a los microservicios
+// Singleton para crear y gestionar clientes Retrofit conectados a los microservicios en Render (HTTPS)
 object RetrofitClient {
 
-    private const val BASE_URL_USUARIOS = "http://10.0.2.2:8080/"
-    private const val BASE_URL_DOCUMENTOS = "http://10.0.2.2:8081/"
-    private const val BASE_URL_EVALUACIONES = "http://10.0.2.2:8082/"
+    private const val BASE_URL_USUARIOS = "https://ms-usuarios-50y7.onrender.com/"
+    private const val BASE_URL_DOCUMENTOS = "https://api-esfocar-uwrh.onrender.com/"
+    private const val BASE_URL_EVALUACIONES = "https://ms-evaluaciones.onrender.com/"
 
     private var tokenManager: TokenManager? = null
 
@@ -20,13 +20,13 @@ object RetrofitClient {
         tokenManager = tokenMgr
     }
 
-    // Configurar OkHttpClient con timeouts de 15s y AuthInterceptor
+    // Configurar OkHttpClient con timeouts de 45s para soportar el inicio en frio (Cold Start) de Render
     private fun crearOkHttpClient(): OkHttpClient {
         return OkHttpClient.Builder()
             .addInterceptor(AuthInterceptor(tokenManager))
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
-            .writeTimeout(15, TimeUnit.SECONDS)
+            .connectTimeout(45, TimeUnit.SECONDS)
+            .readTimeout(45, TimeUnit.SECONDS)
+            .writeTimeout(45, TimeUnit.SECONDS)
             .build()
     }
 

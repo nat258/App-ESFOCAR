@@ -1,55 +1,61 @@
 package com.example.proyecto_esfocar.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.proyecto_esfocar.model.Documento
 import com.example.proyecto_esfocar.ui.theme.AmarilloInstitucional
-import androidx.compose.ui.graphics.Color
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.Download
-
+import com.example.proyecto_esfocar.ui.theme.VerdeInstitucional
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EsfocarTopBar(
     titulo: String,
-    onBackClick: (() -> Unit)? = null
+    onBackClick: (() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {}
 ) {
     TopAppBar(
         title = {
             Text(
                 text = titulo,
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
         },
         navigationIcon = {
             if (onBackClick != null) {
                 IconButton(onClick = onBackClick) {
-                    Text(
-                        text = "←",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = AmarilloInstitucional
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Volver",
+                        tint = AmarilloInstitucional
                     )
                 }
             }
         },
+        actions = actions,
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.colorScheme.primary,
             titleContentColor = AmarilloInstitucional,
-            navigationIconContentColor = AmarilloInstitucional
+            navigationIconContentColor = AmarilloInstitucional,
+            actionIconContentColor = AmarilloInstitucional
         )
     )
 }
@@ -66,10 +72,11 @@ fun DocumentoItem(
             .fillMaxWidth()
             .padding(vertical = 6.dp),
         shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, VerdeInstitucional.copy(alpha = 0.12f)),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
         onClick = { onAbrirClick(documento) }
     ) {
         Row(
@@ -78,7 +85,7 @@ fun DocumentoItem(
                 .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Círculo Verde con Ícono Dorado de PDF
+            // Circulo Verde Institucional con Icono Dorado de PDF
             Surface(
                 modifier = Modifier
                     .size(52.dp)
@@ -97,7 +104,7 @@ fun DocumentoItem(
 
             Spacer(modifier = Modifier.width(16.dp))
 
-            // Información del Documento
+            // Informacion del Documento
             Column(
                 modifier = Modifier.weight(1f)
             ) {
@@ -130,12 +137,11 @@ fun DocumentoItem(
                 )
             }
 
-            // Acciones (Descargar PDF y Eliminar)
+            // Acciones (Descargar/Leer PDF y Eliminar admin)
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                // Botón circular de Descarga con Flecha hacia abajo
                 FilledTonalIconButton(
                     onClick = { onAbrirClick(documento) },
                     colors = IconButtonDefaults.filledTonalIconButtonColors(
@@ -144,7 +150,7 @@ fun DocumentoItem(
                     )
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Download, // Ícono de Descargar (flecha hacia abajo)
+                        imageVector = Icons.Default.Download,
                         contentDescription = "Descargar y leer PDF"
                     )
                 }
