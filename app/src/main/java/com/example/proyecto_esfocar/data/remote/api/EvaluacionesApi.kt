@@ -4,6 +4,7 @@ import com.example.proyecto_esfocar.data.remote.dto.*
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
 
@@ -25,12 +26,16 @@ interface EvaluacionesApi {
     suspend fun obtenerIntento(@Path("id") idIntento: Int): Response<IntentoDTO>
 
     @GET("api/intentos/{id}/preguntas")
-    suspend fun obtenerPreguntasIntento(@Path("id") idIntento: Int): Response<List<PreguntaIntentoDTO>>
+    suspend fun obtenerPreguntasIntento(
+        @Path("id") idIntento: Int,
+        @Header("Authorization") authHeader: String? = null
+    ): Response<List<PreguntaIntentoDTO>>
 
     @POST("api/intentos/{id}/respuestas")
     suspend fun responderPregunta(
         @Path("id") idIntento: Int,
-        @Body respuesta: RespuestaRequestDTO
+        @Body respuesta: RespuestaRequestDTO,
+        @Header("Authorization") authHeader: String? = null
     ): Response<RespuestaResponseDTO>
 
     @POST("api/intentos/{id}/finalizar")

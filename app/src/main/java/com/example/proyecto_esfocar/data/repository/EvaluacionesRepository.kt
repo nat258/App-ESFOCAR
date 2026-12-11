@@ -1,21 +1,49 @@
 package com.example.proyecto_esfocar.data.repository
 
+import android.content.Context
 import android.util.Log
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import com.example.proyecto_esfocar.data.local.PreguntaCacheDao
+import com.example.proyecto_esfocar.data.local.RespuestaPendienteDao
+import com.example.proyecto_esfocar.data.local.TokenManager
 import com.example.proyecto_esfocar.data.remote.RetrofitClient
 import com.example.proyecto_esfocar.data.remote.api.EvaluacionesApi
 import com.example.proyecto_esfocar.data.remote.dto.*
+import com.example.proyecto_esfocar.data.worker.SincronizacionEvaluacionesWorker
+import com.example.proyecto_esfocar.model.PreguntaCacheEntity
+import com.example.proyecto_esfocar.model.RespuestaPendiente
+import com.google.gson.Gson
 import com.google.gson.JsonParser
+import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 import retrofit2.Response
 import java.io.IOException
 
-// Repositorio para gestionar solicitudes a ms-evaluaciones
-class EvaluacionesRepository {
+// Repositorio para gestionar solicitudes a ms-evaluaciones con soporte hibrido offline
+class EvaluacionesRepository(
+    private val respuestaPendienteDao: RespuestaPendienteDao? = null,
+    private val preguntaCacheDao: PreguntaCacheDao? = null,
+    private val tokenManager: TokenManager? = null,
+    private val context: Context? = null
+) {
 
     private val api: EvaluacionesApi by lazy {
         RetrofitClient.evaluaciones.create(EvaluacionesApi::class.java)
+    }
+
+    // Flujo para observar respuestas pendientes de sincronizacion para el usuario activo
+    fun obtenerPendientesFlow(): Flow<List<RespuestaPendiente>> {
+        val idUser = tokenManager?.obtenerUserId() ?: -1L
+        if (idUser <= 0) return flowOf(emptyList())
+        return respuestaPendienteDao?.obtenerPendientesFlow(idUser) ?: flowOf(emptyList())
     }
 
     private inline fun <T> safeApiCall(call: () -> Response<T>): Result<T> {
@@ -142,11 +170,144 @@ class EvaluacionesRepository {
     }
 
     suspend fun obtenerPreguntasIntento(idIntento: Int): Result<List<PreguntaIntentoDTO>> = withContext(Dispatchers.IO) {
-        safeApiCall { api.obtenerPreguntasIntento(idIntento) }
+        val idUser = tokenManager?.obtenerUserId() ?: -1L
+        val resRemoto = safeApiCall { api.obtenerPreguntasIntento(idIntento) }
+
+        if (resRemoto.isSuccess) {
+            val listaRemota = resRemoto.getOrDefault(emptyList())
+            if (listaRemota.isNotEmpty() && idUser > 0 && preguntaCacheDao != null) {
+                try {
+                    val gson = Gson()
+                    val entities = listaRemota.map { preg ->
+                        PreguntaCacheEntity(
+                            keyComposite = "${idUser}_${idIntento}_${preg.idPregunta}",
+                            idIntento = idIntento,
+                            idPregunta = preg.idPregunta,
+                            idUsuario = idUser,
+                            enunciado = preg.enunciado ?: "",
+                            orden = preg.orden,
+                            respondida = preg.respondida,
+                            idAlternativaSeleccionada = preg.idAlternativaSeleccionada,
+                            idAlternativaCorrecta = preg.idAlternativaCorrecta,
+                            esCorrecta = preg.esCorrecta,
+                            retroalimentacion = preg.retroalimentacion,
+                            jsonAlternativas = gson.toJson(preg.alternativas)
+                        )
+                    }
+                    preguntaCacheDao.guardarPreguntas(entities)
+                } catch (_: Exception) { }
+            }
+            resRemoto
+        } else {
+            if (idUser > 0 && preguntaCacheDao != null) {
+                try {
+                    val cachedEntities = preguntaCacheDao.obtenerPreguntasCache(idIntento, idUser)
+                    if (cachedEntities.isNotEmpty()) {
+                        val gson = Gson()
+                        val pendientesLocales = respuestaPendienteDao?.obtenerPorIntento(idUser, idIntento) ?: emptyList()
+                        val pendientesMap = pendientesLocales.associateBy { it.idPregunta }
+
+                        val listaCache = cachedEntities.map { entity ->
+                            val typeToken = object : TypeToken<List<AlternativaPublicaDTO>>() {}.type
+                            val alternativasList: List<AlternativaPublicaDTO> = try {
+                                gson.fromJson(entity.jsonAlternativas, typeToken) ?: emptyList()
+                            } catch (_: Exception) {
+                                emptyList()
+                            }
+
+                            val respuestaLocal = pendientesMap[entity.idPregunta]
+                            val estaRespondida = entity.respondida || respuestaLocal != null
+                            val altSeleccionada = respuestaLocal?.idAlternativa ?: entity.idAlternativaSeleccionada
+
+                            PreguntaIntentoDTO(
+                                idPregunta = entity.idPregunta,
+                                enunciado = entity.enunciado,
+                                orden = entity.orden,
+                                alternativas = alternativasList,
+                                idAlternativaSeleccionada = altSeleccionada,
+                                respondida = estaRespondida,
+                                esCorrecta = entity.esCorrecta,
+                                idAlternativaCorrecta = entity.idAlternativaCorrecta,
+                                textoAlternativaCorrecta = null,
+                                retroalimentacion = entity.retroalimentacion
+                            )
+                        }
+                        return@withContext Result.success(listaCache)
+                    }
+                } catch (_: Exception) { }
+            }
+            resRemoto
+        }
     }
 
     suspend fun responderPregunta(idIntento: Int, idPregunta: Int, idAlternativa: Int): Result<RespuestaResponseDTO> = withContext(Dispatchers.IO) {
-        safeApiCall { api.responderPregunta(idIntento, RespuestaRequestDTO(idPregunta, idAlternativa)) }
+        val idUser = tokenManager?.obtenerUserId() ?: -1L
+        val resRemoto = safeApiCall { api.responderPregunta(idIntento, RespuestaRequestDTO(idPregunta, idAlternativa)) }
+
+        if (resRemoto.isSuccess) {
+            if (idUser > 0 && preguntaCacheDao != null) {
+                try {
+                    preguntaCacheDao.marcarRespondidaLocal(idIntento, idPregunta, idAlternativa, idUser)
+                } catch (_: Exception) { }
+            }
+            resRemoto
+        } else {
+            val errMessage = resRemoto.exceptionOrNull()?.message ?: ""
+            if ((errMessage.contains("conexion", ignoreCase = true) || errMessage.contains("host", ignoreCase = true)) &&
+                idUser > 0 && respuestaPendienteDao != null
+            ) {
+                try {
+                    // 1. Eliminar seleccion previa local para la misma pregunta
+                    respuestaPendienteDao.eliminarPorPregunta(idUser, idIntento, idPregunta)
+
+                    // 2. Insertar nueva respuesta pendiente vinculada al idUsuario e idIntento
+                    respuestaPendienteDao.insertarRespuesta(
+                        RespuestaPendiente(
+                            idIntento = idIntento,
+                            idPregunta = idPregunta,
+                            idAlternativa = idAlternativa,
+                            idUsuario = idUser
+                        )
+                    )
+
+                    // 3. Actualizar la cache de la pregunta
+                    preguntaCacheDao?.marcarRespondidaLocal(idIntento, idPregunta, idAlternativa, idUser)
+
+                    // 4. Programar WorkManager para sincronizacion automatica al recuperar red
+                    if (context != null) {
+                        try {
+                            val constraints = Constraints.Builder()
+                                .setRequiredNetworkType(NetworkType.CONNECTED)
+                                .build()
+
+                            val workRequest = OneTimeWorkRequestBuilder<SincronizacionEvaluacionesWorker>()
+                                .setConstraints(constraints)
+                                .build()
+
+                            WorkManager.getInstance(context).enqueueUniqueWork(
+                                "sincronizar_evaluaciones",
+                                ExistingWorkPolicy.APPEND_OR_REPLACE,
+                                workRequest
+                            )
+                        } catch (_: Exception) { }
+                    }
+
+                    return@withContext Result.success(
+                        RespuestaResponseDTO(
+                            idPregunta = idPregunta,
+                            idAlternativaSeleccionada = idAlternativa,
+                            esCorrecta = false,
+                            idAlternativaCorrecta = 0,
+                            textoAlternativaCorrecta = null,
+                            retroalimentacion = "Respuesta guardada sin conexión. Se sincronizará automáticamente al conectar.",
+                            respondidas = 0,
+                            totalPreguntas = 0
+                        )
+                    )
+                } catch (_: Exception) { }
+            }
+            resRemoto
+        }
     }
 
     suspend fun finalizarIntento(idIntento: Int): Result<IntentoDTO> = withContext(Dispatchers.IO) {
