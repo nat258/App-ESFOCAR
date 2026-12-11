@@ -20,13 +20,13 @@ object RetrofitClient {
         tokenManager = tokenMgr
     }
 
-    // Configurar OkHttpClient con timeouts de 45s para soportar el inicio en frio (Cold Start) de Render
+    // Los tiempos de lectura son mayores porque Render puede iniciar el servicio en frio.
     private fun crearOkHttpClient(): OkHttpClient {
         return OkHttpClient.Builder()
             .addInterceptor(AuthInterceptor(tokenManager))
-            .connectTimeout(45, TimeUnit.SECONDS)
-            .readTimeout(45, TimeUnit.SECONDS)
-            .writeTimeout(45, TimeUnit.SECONDS)
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(120, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
             .build()
     }
 

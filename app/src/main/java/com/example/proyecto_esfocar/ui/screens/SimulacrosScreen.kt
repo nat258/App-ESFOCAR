@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -35,6 +36,7 @@ fun SimulacrosScreen(
     val preguntas by viewModel.preguntas.collectAsState()
     val indicePregunta by viewModel.indicePregunta.collectAsState()
     val resultado by viewModel.resultado.collectAsState()
+    val respuestasPendientes by viewModel.respuestasPendientes.collectAsState()
 
     var seleccionAlternativaId by remember { mutableStateOf<Int?>(null) }
     var ensayoSeleccionado by remember { mutableStateOf<EnsayoDTO?>(null) }
@@ -61,6 +63,51 @@ fun SimulacrosScreen(
                 .padding(paddingValues)
                 .padding(16.dp)
         ) {
+            if (respuestasPendientes.isNotEmpty()) {
+                val erroresCount = respuestasPendientes.count { it.estadoSincronizacion == "ERROR" || it.estadoSincronizacion == "ERROR_CONFLICTO" }
+                val sincronizandoCount = respuestasPendientes.count { it.estadoSincronizacion == "SINCRONIZANDO" }
+                val pendientesCount = respuestasPendientes.count { it.estadoSincronizacion == "PENDIENTE" }
+
+                val containerColor = when {
+                    erroresCount > 0 -> MaterialTheme.colorScheme.errorContainer
+                    else -> MaterialTheme.colorScheme.secondaryContainer
+                }
+                val textColor = when {
+                    erroresCount > 0 -> MaterialTheme.colorScheme.onErrorContainer
+                    else -> MaterialTheme.colorScheme.onSecondaryContainer
+                }
+
+                val mensajeTexto = when {
+                    erroresCount > 0 -> "$erroresCount respuesta(s) con error de sincronización. Requiere revisión o iniciar sesión."
+                    sincronizandoCount > 0 -> "Sincronizando $sincronizandoCount respuesta(s) con el servidor..."
+                    else -> "$pendientesCount respuesta(s) guardada(s) localmente. Esperando conexión..."
+                }
+
+                Surface(
+                    color = containerColor,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CloudSync,
+                            contentDescription = null,
+                            tint = textColor
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = mensajeTexto,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold,
+                            color = textColor
+                        )
+                    }
+                }
+            }
+
             if (mensajeError != null) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
@@ -110,7 +157,7 @@ fun SimulacrosScreen(
                                 Button(
                                     onClick = {
                                         ensayoSeleccionado = null
-                                        viewModel.cargarEnsayos()
+                                        viewModel.volverAListaEnsayos()
                                     },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
@@ -195,15 +242,24 @@ fun SimulacrosScreen(
                                 Text("Confirmar Respuesta")
                             }
                         } else {
+                            val esPendienteOffline = pregunta.retroalimentacion?.contains("Pendiente", ignoreCase = true) == true
+                            val containerBg = when {
+                                esPendienteOffline -> MaterialTheme.colorScheme.secondaryContainer
+                                pregunta.esCorrecta == true -> MaterialTheme.colorScheme.primaryContainer
+                                else -> MaterialTheme.colorScheme.errorContainer
+                            }
+
                             Card(
-                                colors = CardDefaults.cardColors(
-                                    containerColor = if (pregunta.esCorrecta == true) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer
-                                ),
+                                colors = CardDefaults.cardColors(containerColor = containerBg),
                                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                             ) {
                                 Column(modifier = Modifier.padding(12.dp)) {
                                     Text(
-                                        text = if (pregunta.esCorrecta == true) "¡Respuesta Correcta!" else "Respuesta Incorrecta",
+                                        text = when {
+                                            esPendienteOffline -> "Respuesta Registrada Localmente"
+                                            pregunta.esCorrecta == true -> "¡Respuesta Correcta!"
+                                            else -> "Respuesta Registrada"
+                                        },
                                         fontWeight = FontWeight.Bold
                                     )
                                     if (!pregunta.retroalimentacion.isNullOrBlank()) {

@@ -10,21 +10,41 @@ import com.example.proyecto_esfocar.data.remote.dto.PerfilUpdateDTO
 import com.example.proyecto_esfocar.data.remote.dto.RegistroUsuarioDTO
 import com.example.proyecto_esfocar.data.remote.dto.UsuarioDTO
 import com.example.proyecto_esfocar.model.Usuario
+import com.google.gson.Gson
+import com.google.gson.JsonSyntaxException
 import java.io.IOException
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+
+internal enum class LoginErrorReason {
+    INVALID_REQUEST,
+    UNAUTHORIZED,
+    FORBIDDEN,
+    SERVER,
+    HTTP,
+    TIMEOUT,
+    UNKNOWN_HOST,
+    CONNECTION,
+    NETWORK,
+    UNEXPECTED
+}
+
+internal class LoginRemoteException(
+    val reason: LoginErrorReason,
+    message: String,
+    cause: Throwable? = null
+) : Exception(message, cause)
 
 // Repositorio para gestionar autenticacion, perfil y usuarios entre ms-usuarios y Room
 class UsuarioRepository(
     private val usuarioDao: UsuarioDao,
-    private val tokenManager: TokenManager? = null
-) {
-
-    private val authApi: AuthApi by lazy {
-        RetrofitClient.usuarios.create(AuthApi::class.java)
-    }
-
-    private val usuarioApi: UsuarioApi by lazy {
+    private val tokenManager: TokenManager? = null,
+    private val authApi: AuthApi =
+        RetrofitClient.usuarios.create(AuthApi::class.java),
+    private val usuarioApi: UsuarioApi =
         RetrofitClient.usuarios.create(UsuarioApi::class.java)
-    }
+) {
 
     // Convertir fecha de ISO YYYY-MM-DD a formato UI DD/MM/AAAA
     private fun convertirFechaISOaLocal(fechaISO: String?): String {
@@ -137,25 +157,79 @@ class UsuarioRepository(
                     Result.failure(Exception("Respuesta invalida del servidor de autenticacion"))
                 }
             } else {
-                val mensajeError = when (response.code()) {
-                    401, 403 -> "Credenciales incorrectas o usuario no registrado"
-                    500 -> "Error interno del servidor"
-                    else -> "Error al iniciar sesion (HTTP ${response.code()})"
+                val detalle = extraerMensajeApi(response.errorBody()?.string())
+                val motivo = when (response.code()) {
+                    400 -> LoginErrorReason.INVALID_REQUEST
+                    401 -> LoginErrorReason.UNAUTHORIZED
+                    403 -> LoginErrorReason.FORBIDDEN
+                    500 -> LoginErrorReason.SERVER
+                    else -> LoginErrorReason.HTTP
                 }
-                Result.failure(Exception(mensajeError))
+                val mensaje = when (response.code()) {
+                    400 -> detalle ?: "Los datos de inicio de sesion no son validos"
+                    401 -> detalle ?: "Credenciales incorrectas o usuario no registrado"
+                    403 -> detalle ?: "El usuario no tiene permiso para iniciar sesion"
+                    500 -> detalle ?: "El servidor de usuarios no pudo procesar el inicio de sesion"
+                    else -> detalle
+                        ?: "El servidor de usuarios respondio HTTP ${response.code()}"
+                }
+                Result.failure(LoginRemoteException(motivo, mensaje))
             }
+        } catch (e: SocketTimeoutException) {
+            Result.failure(
+                LoginRemoteException(
+                    LoginErrorReason.TIMEOUT,
+                    "El servidor de usuarios tardo demasiado en responder",
+                    e
+                )
+            )
+        } catch (e: UnknownHostException) {
+            Result.failure(
+                LoginRemoteException(
+                    LoginErrorReason.UNKNOWN_HOST,
+                    "No se pudo resolver la direccion del servidor de usuarios",
+                    e
+                )
+            )
+        } catch (e: ConnectException) {
+            Result.failure(
+                LoginRemoteException(
+                    LoginErrorReason.CONNECTION,
+                    "No se pudo establecer conexion con el servidor de usuarios",
+                    e
+                )
+            )
         } catch (e: IOException) {
-            // Intentar login local en Room si no hay conexion
-            val usuarioLocal = usuarioDao.login(correo, pass)
-            if (usuarioLocal != null) {
-                Result.success(usuarioLocal)
-            } else {
-                Result.failure(Exception("Error de conexion: no se pudo contactar al servidor"))
-            }
+            Result.failure(
+                LoginRemoteException(
+                    LoginErrorReason.NETWORK,
+                    "Ocurrio un error de red durante el inicio de sesion",
+                    e
+                )
+            )
         } catch (e: Exception) {
-            Result.failure(Exception("Ocurrio un error al iniciar sesion"))
+            Result.failure(
+                LoginRemoteException(
+                    LoginErrorReason.UNEXPECTED,
+                    "Ocurrio un error inesperado durante el inicio de sesion",
+                    e
+                )
+            )
         }
     }
+
+    private fun extraerMensajeApi(cuerpo: String?): String? {
+        if (cuerpo.isNullOrBlank()) return null
+        return try {
+            Gson().fromJson(cuerpo, ErrorApiResponse::class.java)
+                ?.mensaje
+                ?.takeIf { it.isNotBlank() }
+        } catch (_: JsonSyntaxException) {
+            null
+        }
+    }
+
+    private data class ErrorApiResponse(val mensaje: String? = null)
 
     // Consultar perfil de usuario autenticado desde ms-usuarios (GET /api/usuarios/perfil)
     suspend fun obtenerPerfilRemoto(): Result<Usuario> {

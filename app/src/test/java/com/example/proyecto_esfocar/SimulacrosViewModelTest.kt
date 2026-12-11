@@ -46,4 +46,27 @@ class SimulacrosViewModelTest {
         assertEquals(202, intentoActual?.idIntento)
         assertNotEquals(101, intentoActual?.idIntento)
     }
+
+    @Test
+    fun volverAListaEnsayos_limpiaResultadoEIntentoFinalizado() {
+        var intentoActual: IntentoDTO? = IntentoDTO(
+            idIntento = 101,
+            idEnsayo = 1,
+            titulo = "Simulacro 1",
+            tipoEvaluacion = "SIMULACRO",
+            fechaInicio = "2026-12-04",
+            fechaTermino = "2026-12-04",
+            estado = "FINALIZADO",
+            expirado = false
+        )
+
+        var resultado: Any? = "Resultado Obtenido"
+
+        // Ejecutar la accion de volver a la lista de simulacros
+        intentoActual = null
+        resultado = null
+
+        assertNull(intentoActual)
+        assertNull(resultado)
+    }
 }

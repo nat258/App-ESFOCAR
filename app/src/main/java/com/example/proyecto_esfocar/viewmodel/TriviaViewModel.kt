@@ -4,14 +4,25 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.proyecto_esfocar.data.remote.dto.*
 import com.example.proyecto_esfocar.data.repository.EvaluacionesRepository
+import com.example.proyecto_esfocar.model.RespuestaPendiente
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class TriviaViewModel(
     private val repository: EvaluacionesRepository
 ) : ViewModel() {
+
+    val respuestasPendientes: StateFlow<List<RespuestaPendiente>> =
+        repository.obtenerPendientesFlow()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = emptyList()
+            )
 
     private val _cargando = MutableStateFlow(false)
     val cargando: StateFlow<Boolean> = _cargando.asStateFlow()
@@ -91,7 +102,6 @@ class TriviaViewModel(
             val resultadoPreguntas = repository.obtenerPreguntasIntento(idIntento)
             resultadoPreguntas.onSuccess { lista ->
                 _preguntas.value = lista
-                // Buscar la primera pregunta no respondida o mantener índice
                 val primerPendiente = lista.indexOfFirst { !it.respondida }
                 if (primerPendiente >= 0) {
                     _indicePregunta.value = primerPendiente
@@ -121,7 +131,6 @@ class TriviaViewModel(
             val resultadoRespuesta = repository.responderPregunta(intento.idIntento, preguntaActual.idPregunta, idAlternativa)
             resultadoRespuesta.onSuccess { respuesta ->
                 _ultimaRespuesta.value = respuesta
-                // Recargar preguntas para actualizar estado local
                 cargarPreguntasQuiet(intento.idIntento)
             }.onFailure { error ->
                 _mensajeError.value = error.message

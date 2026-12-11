@@ -4,15 +4,26 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.proyecto_esfocar.data.remote.dto.*
 import com.example.proyecto_esfocar.data.repository.EvaluacionesRepository
+import com.example.proyecto_esfocar.model.RespuestaPendiente
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 // ViewModel para la gestion de pruebas simuladas y ensayos
 class SimulacrosViewModel(
     private val repository: EvaluacionesRepository
 ) : ViewModel() {
+
+    val respuestasPendientes: StateFlow<List<RespuestaPendiente>> =
+        repository.obtenerPendientesFlow()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = emptyList()
+            )
 
     private val _cargando = MutableStateFlow(false)
     val cargando: StateFlow<Boolean> = _cargando.asStateFlow()
@@ -61,7 +72,6 @@ class SimulacrosViewModel(
     // Iniciar o continuar un ensayo verificando primero si existe un intento en progreso
     fun iniciarOContinuarEnsayo(idEnsayo: Int) {
         viewModelScope.launch {
-            // Limpiar estado de intento previo antes de consultar para el usuario actual
             _intentoActual.value = null
             _preguntas.value = emptyList()
             _resultado.value = null
@@ -89,7 +99,6 @@ class SimulacrosViewModel(
                 }
             }.onFailure { err ->
                 val msg = err.message ?: ""
-                // Tratar UNICAMENTE 404 como no hay intento en progreso para el usuario autenticado
                 if (msg.contains("404") || msg.contains("no encontrado", ignoreCase = true)) {
                     crearNuevoIntento(idEnsayo)
                 } else {
@@ -212,6 +221,17 @@ class SimulacrosViewModel(
             }
             _cargando.value = false
         }
+    }
+
+    // Limpiar resultado e intento finalizado para regresar a la lista de simulacros
+    fun volverAListaEnsayos() {
+        _intentoActual.value = null
+        _preguntas.value = emptyList()
+        _indicePregunta.value = 0
+        _resultado.value = null
+        _revision.value = null
+        _mensajeError.value = null
+        cargarEnsayos()
     }
 
     // Reiniciar completamente el estado del intento al cambiar de cuenta o cerrar sesion

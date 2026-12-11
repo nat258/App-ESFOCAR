@@ -5,13 +5,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import com.example.proyecto_esfocar.data.local.TokenManager
 import com.example.proyecto_esfocar.data.repository.UsuarioRepository
+import com.example.proyecto_esfocar.data.worker.SincronizacionEvaluacionesWorker
 import com.example.proyecto_esfocar.model.Usuario
 import com.example.proyecto_esfocar.ui.screens.*
 import com.example.proyecto_esfocar.viewmodel.*
+import java.util.concurrent.TimeUnit
 
 sealed class Screen(val route: String) {
     object Login : Screen("login")
@@ -37,9 +47,11 @@ fun AppNavigation(
     triviaViewModel: TriviaViewModel,
     simulacrosViewModel: SimulacrosViewModel,
     historialProgresoViewModel: HistorialProgresoViewModel,
-    usuarioRepository: UsuarioRepository
+    usuarioRepository: UsuarioRepository,
+    tokenManager: TokenManager? = null
 ) {
     val navController = rememberNavController()
+    val context = LocalContext.current
     var usuarioActual by remember { mutableStateOf<Usuario?>(null) }
 
     NavHost(navController = navController, startDestination = Screen.Bienvenida.route) {
@@ -57,6 +69,20 @@ fun AppNavigation(
                     usuarioActual = usuario
                     simulacrosViewModel.resetearEstado()
                     triviaViewModel.resetearEstado()
+                    try {
+                        val constraints = Constraints.Builder()
+                            .setRequiredNetworkType(NetworkType.CONNECTED)
+                            .build()
+                        val workRequest = OneTimeWorkRequestBuilder<SincronizacionEvaluacionesWorker>()
+                            .setConstraints(constraints)
+                            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
+                            .build()
+                        WorkManager.getInstance(context).enqueueUniqueWork(
+                            "sincronizar_evaluaciones",
+                            ExistingWorkPolicy.REPLACE,
+                            workRequest
+                        )
+                    } catch (_: Exception) { }
                     navController.navigate(Screen.Home.route) {
                         popUpTo(Screen.Login.route) { inclusive = true }
                     }
@@ -93,8 +119,12 @@ fun AppNavigation(
                     onIrAConfiguraciones = { navController.navigate(Screen.Configuraciones.route) },
                     onCerrarSesion = {
                         usuarioActual = null
+                        tokenManager?.cerrarSesion()
                         simulacrosViewModel.resetearEstado()
                         triviaViewModel.resetearEstado()
+                        try {
+                            WorkManager.getInstance(context).cancelUniqueWork("sincronizar_evaluaciones")
+                        } catch (_: Exception) { }
                         navController.navigate(Screen.Login.route) {
                             popUpTo(navController.graph.id) { inclusive = true }
                         }
@@ -219,8 +249,12 @@ fun AppNavigation(
                 onIrADocumentos = { navController.navigate(Screen.CentroPractica.route) },
                 onCerrarSesion = {
                     usuarioActual = null
+                    tokenManager?.cerrarSesion()
                     simulacrosViewModel.resetearEstado()
                     triviaViewModel.resetearEstado()
+                    try {
+                        WorkManager.getInstance(context).cancelUniqueWork("sincronizar_evaluaciones")
+                    } catch (_: Exception) { }
                     navController.navigate(Screen.Login.route) {
                         popUpTo(navController.graph.id) { inclusive = true }
                     }

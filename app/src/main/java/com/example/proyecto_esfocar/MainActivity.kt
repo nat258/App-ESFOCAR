@@ -5,12 +5,18 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import com.example.proyecto_esfocar.data.local.EsfocarDatabase
 import com.example.proyecto_esfocar.data.local.TokenManager
 import com.example.proyecto_esfocar.data.remote.RetrofitClient
 import com.example.proyecto_esfocar.data.repository.DocumentoRepository
 import com.example.proyecto_esfocar.data.repository.EvaluacionesRepository
 import com.example.proyecto_esfocar.data.repository.UsuarioRepository
+import com.example.proyecto_esfocar.data.worker.SincronizacionEvaluacionesWorker
 import com.example.proyecto_esfocar.ui.navigation.AppNavigation
 import com.example.proyecto_esfocar.ui.theme.Proyecto_EsfocarTheme
 import com.example.proyecto_esfocar.viewmodel.*
@@ -34,7 +40,29 @@ class MainActivity : ComponentActivity() {
         }
 
         val documentoRepository = DocumentoRepository(database.documentoDao(), applicationContext)
-        val evaluacionesRepository = EvaluacionesRepository()
+        val evaluacionesRepository = EvaluacionesRepository(
+            respuestaPendienteDao = database.respuestaPendienteDao(),
+            preguntaCacheDao = database.preguntaCacheDao(),
+            tokenManager = tokenManager,
+            context = applicationContext
+        )
+
+        // Reactivar sincronizacion con WorkManager si hay sesion activa al iniciar
+        if (tokenManager.haySesionActiva()) {
+            try {
+                val constraints = Constraints.Builder()
+                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .build()
+                val workRequest = OneTimeWorkRequestBuilder<SincronizacionEvaluacionesWorker>()
+                    .setConstraints(constraints)
+                    .build()
+                WorkManager.getInstance(applicationContext).enqueueUniqueWork(
+                    "sincronizar_evaluaciones",
+                    ExistingWorkPolicy.KEEP,
+                    workRequest
+                )
+            } catch (_: Exception) { }
+        }
 
         val loginViewModel = LoginViewModel(usuarioRepository)
         val registroViewModel = RegistroViewModel(usuarioRepository)
@@ -54,7 +82,8 @@ class MainActivity : ComponentActivity() {
                     triviaViewModel = triviaViewModel,
                     simulacrosViewModel = simulacrosViewModel,
                     historialProgresoViewModel = historialProgresoViewModel,
-                    usuarioRepository = usuarioRepository
+                    usuarioRepository = usuarioRepository,
+                    tokenManager = tokenManager
                 )
             }
         }
