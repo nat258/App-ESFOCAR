@@ -1,14 +1,16 @@
 package com.example.proyecto_esfocar.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Lightbulb
-import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Quiz
-import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -47,50 +49,80 @@ fun CentroPracticaScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Cuadrícula 2x2 para las 4 tarjetas
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.fillMaxWidth()
+            // Encabezado Visual Institucional
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                ),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
-                // 1. Trivia Diaria 💡 (Ampolleta)
-                item {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    horizontalAlignment = Alignment.Start
+                ) {
+                    Text(
+                        text = "Espacio Formativo Digital",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Selecciona un módulo de ejercitación o consulta de recursos oficiales de ESFOCAR.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                    )
+                }
+            }
+
+            // Fila 1: Trivia Diaria y Pruebas Simuladas
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
                     OpcionPracticaCard(
-                        titulo = "TRIVIA\nDIARIA",
+                        titulo = "TRIVIA DIARIA",
                         icono = Icons.Default.Lightbulb,
                         onClick = onIrATrivia
                     )
                 }
-
-                // 2. Pruebas Simuladas 📝 (Examen con Lápiz)
-                item {
+                Box(modifier = Modifier.weight(1f)) {
                     OpcionPracticaCard(
-                        titulo = "PRUEBAS\nSIMULADAS",
+                        titulo = "PRUEBAS SIMULADAS",
                         icono = Icons.Default.Quiz,
                         onClick = onIrASimulacros
                     )
                 }
+            }
 
-                // 3. Historial de Resultados 📈 (Gráfico)
-                item {
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Fila 2: Historial de Resultados y Lecciones Recomendadas
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
                     OpcionPracticaCard(
-                        titulo = "HISTORIAL DE\nRESULTADOS",
-                        icono = Icons.Default.TrendingUp,
+                        titulo = "HISTORIAL DE RESULTADOS",
+                        icono = Icons.AutoMirrored.Filled.TrendingUp,
                         onClick = onIrAHistorial
                     )
                 }
-
-                // 4. Lecciones Recomendadas 📖 (Libro Abierto -> Abre la lista de PDFs)
-                item {
+                Box(modifier = Modifier.weight(1f)) {
                     OpcionPracticaCard(
-                        titulo = "LECCIONES\nRECOMENDADAS",
-                        icono = Icons.Default.MenuBook,
+                        titulo = "LECCIONES RECOMENDADAS",
+                        icono = Icons.AutoMirrored.Filled.MenuBook,
                         onClick = onIrALecciones
                     )
                 }
@@ -99,7 +131,7 @@ fun CentroPracticaScreen(
     }
 }
 
-// Componente de Tarjeta Verde con Íconos y Texto en Amarillo
+// Componente de Tarjeta Institucional Profesional
 @Composable
 fun OpcionPracticaCard(
     titulo: String,
@@ -110,35 +142,47 @@ fun OpcionPracticaCard(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .height(180.dp),
-        shape = RoundedCornerShape(16.dp),
+            .height(155.dp),
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, AmarilloInstitucional.copy(alpha = 0.35f)),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primary // Fondo Verde Institucional
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Icon(
-                imageVector = icono,
-                contentDescription = titulo,
-                tint = AmarilloInstitucional, // Ícono en Amarillo idéntico a la foto
-                modifier = Modifier.size(52.dp)
-            )
+            // Contenedor Circular para el Ícono
+            Surface(
+                modifier = Modifier.size(48.dp),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.18f),
+                border = BorderStroke(1.dp, AmarilloInstitucional.copy(alpha = 0.4f))
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icono,
+                        contentDescription = titulo,
+                        tint = AmarilloInstitucional,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+            }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             Text(
                 text = titulo,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
-                color = AmarilloInstitucional, // Texto en Amarillo en negrita
-                textAlign = TextAlign.Center
+                color = AmarilloInstitucional,
+                textAlign = TextAlign.Center,
+                maxLines = 2
             )
         }
     }

@@ -5,39 +5,46 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 
-// Tema para el modo oscuro
+// Tema para el modo oscuro con la nueva paleta oficial
 private val DarkColorScheme = darkColorScheme(
-    primary = VerdeClaro,
-    primaryContainer = VerdeOscuro,
-    secondary = AmarilloInstitucional,
-    secondaryContainer = VerdeOscuro,
-    tertiary = VerdeInstitucional,
-    background = VerdeOscuro,
-    surface = VerdeOscuro,
-    onPrimary = VerdeOscuro,
-    onPrimaryContainer = BlancoInstitucional,
-    onSecondary = TextoPrincipal,
-    onTertiary = BlancoInstitucional,
-    onBackground = BlancoInstitucional,
-    onSurface = BlancoInstitucional
+    primary = VerdeClaroFondos,
+    onPrimary = VerdeBosquePrincipal,
+    primaryContainer = VerdeBosquePrincipal,
+    onPrimaryContainer = BlancoCalidoFondo,
+    secondary = DoradoSuaveAcentos,
+    onSecondary = GrisCarbonTexto,
+    secondaryContainer = VerdeMedioSecundario,
+    onSecondaryContainer = BlancoCalidoFondo,
+    tertiary = DoradoSuaveAcentos,
+    onTertiary = GrisCarbonTexto,
+    background = VerdeBosquePrincipal,
+    onBackground = BlancoCalidoFondo,
+    surface = VerdeBosquePrincipal,
+    onSurface = BlancoCalidoFondo
 )
 
-// Tema para el modo claro
+// Tema para el modo claro con la nueva paleta oficial
 private val LightColorScheme = lightColorScheme(
-    primary = VerdeInstitucional,
-    primaryContainer = VerdeClaro,
-    secondary = AmarilloInstitucional,
-    secondaryContainer = AmarilloClaro,
-    tertiary = VerdeOscuro,
-    background = FondoClaro,
-    surface = BlancoInstitucional,
-    onPrimary = BlancoInstitucional,
-    onPrimaryContainer = VerdeOscuro,
-    onSecondary = TextoPrincipal,
-    onTertiary = BlancoInstitucional,
-    onBackground = TextoPrincipal,
-    onSurface = TextoPrincipal
+    primary = VerdeBosquePrincipal,
+    onPrimary = BlancoPuroTarjetas,
+    primaryContainer = VerdeClaroFondos,
+    onPrimaryContainer = VerdeBosquePrincipal,
+    secondary = VerdeMedioSecundario,
+    onSecondary = BlancoPuroTarjetas,
+    secondaryContainer = Color(0xFFF1F5F2),
+    onSecondaryContainer = GrisCarbonTexto,
+    tertiary = DoradoSuaveAcentos,
+    onTertiary = GrisCarbonTexto,
+    tertiaryContainer = Color(0xFFFAF4E1),
+    onTertiaryContainer = GrisCarbonTexto,
+    background = BlancoCalidoFondo,
+    onBackground = GrisCarbonTexto,
+    surface = BlancoPuroTarjetas,
+    onSurface = GrisCarbonTexto,
+    surfaceVariant = VerdeClaroFondos,
+    onSurfaceVariant = GrisCarbonTexto
 )
 
 @Composable
