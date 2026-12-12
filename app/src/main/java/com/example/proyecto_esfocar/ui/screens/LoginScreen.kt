@@ -52,20 +52,25 @@ fun LoginScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .navigationBarsPadding()
+            .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp),
+            .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // Escudo de la Institucion
+        // Escudo de la Institución con Máximo Protagonismo Horizontal (8.dp de margen)
         Image(
             painter = painterResource(id = R.drawable.escudo_esfocar_app),
-            contentDescription = "Escudo de ESFOCAR",
+            contentDescription = "Escudo Oficial de ESFOCAR",
             modifier = Modifier
-                .size(110.dp)
-                .padding(bottom = 12.dp),
+                .fillMaxWidth()
+                .heightIn(max = 175.dp)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
             contentScale = ContentScale.Fit
         )
+
+        Spacer(modifier = Modifier.height(12.dp))
 
         Text(
             text = "ESFOCAR APP",
@@ -79,10 +84,10 @@ fun LoginScreen(
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 28.dp)
+            modifier = Modifier.padding(bottom = 24.dp)
         )
 
-        // Campo Correo Electronico
+        // Campo Correo Electrónico
         OutlinedTextField(
             value = email,
             onValueChange = { viewModel.email.value = it },
@@ -103,7 +108,7 @@ fun LoginScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Campo Contrasena con Toggle de Visibilidad
+        // Campo Contraseña con Toggle de Visibilidad
         OutlinedTextField(
             value = password,
             onValueChange = { viewModel.password.value = it },
@@ -152,7 +157,7 @@ fun LoginScreen(
             }
         }
 
-        // Boton de Ingreso
+        // Botón de Ingreso
         Button(
             onClick = { viewModel.realizarLogin() },
             modifier = Modifier

@@ -21,8 +21,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.proyecto_esfocar.model.Documento
-import com.example.proyecto_esfocar.ui.theme.AmarilloInstitucional
-import com.example.proyecto_esfocar.ui.theme.VerdeInstitucional
+import com.example.proyecto_esfocar.ui.theme.DoradoSuaveAcentos
+import com.example.proyecto_esfocar.ui.theme.VerdeBosquePrincipal
+import com.example.proyecto_esfocar.ui.theme.VerdeMedioSecundario
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,7 +46,7 @@ fun EsfocarTopBar(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Volver",
-                        tint = AmarilloInstitucional
+                        tint = DoradoSuaveAcentos
                     )
                 }
             }
@@ -53,9 +54,9 @@ fun EsfocarTopBar(
         actions = actions,
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.colorScheme.primary,
-            titleContentColor = AmarilloInstitucional,
-            navigationIconContentColor = AmarilloInstitucional,
-            actionIconContentColor = AmarilloInstitucional
+            titleContentColor = DoradoSuaveAcentos,
+            navigationIconContentColor = DoradoSuaveAcentos,
+            actionIconContentColor = DoradoSuaveAcentos
         )
     )
 }
@@ -72,7 +73,7 @@ fun DocumentoItem(
             .fillMaxWidth()
             .padding(vertical = 6.dp),
         shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, VerdeInstitucional.copy(alpha = 0.12f)),
+        border = BorderStroke(1.dp, VerdeBosquePrincipal.copy(alpha = 0.12f)),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
@@ -85,7 +86,7 @@ fun DocumentoItem(
                 .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Circulo Verde Institucional con Icono Dorado de PDF
+            // Círculo Verde Bosque con Ícono Dorado Suave de PDF
             Surface(
                 modifier = Modifier
                     .size(52.dp)
@@ -96,7 +97,7 @@ fun DocumentoItem(
                     Icon(
                         imageVector = Icons.Default.PictureAsPdf,
                         contentDescription = "Documento PDF",
-                        tint = AmarilloInstitucional,
+                        tint = DoradoSuaveAcentos,
                         modifier = Modifier.size(28.dp)
                     )
                 }
@@ -104,7 +105,7 @@ fun DocumentoItem(
 
             Spacer(modifier = Modifier.width(16.dp))
 
-            // Informacion del Documento
+            // Información del Documento
             Column(
                 modifier = Modifier.weight(1f)
             ) {
@@ -182,16 +183,16 @@ fun EsfocarBottomBar(
     onIrAConfiguraciones: () -> Unit
 ) {
     val itemColors = NavigationBarItemDefaults.colors(
-        selectedIconColor = AmarilloInstitucional,
-        selectedTextColor = AmarilloInstitucional,
-        unselectedIconColor = Color.White.copy(alpha = 0.7f),
-        unselectedTextColor = Color.White.copy(alpha = 0.7f),
-        indicatorColor = MaterialTheme.colorScheme.primaryContainer
+        selectedIconColor = DoradoSuaveAcentos,
+        selectedTextColor = DoradoSuaveAcentos,
+        unselectedIconColor = Color.White.copy(alpha = 0.75f),
+        unselectedTextColor = Color.White.copy(alpha = 0.75f),
+        indicatorColor = VerdeMedioSecundario
     )
 
     NavigationBar(
         containerColor = MaterialTheme.colorScheme.primary,
-        contentColor = AmarilloInstitucional
+        contentColor = DoradoSuaveAcentos
     ) {
         // 1. Inicio
         NavigationBarItem(
