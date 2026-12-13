@@ -54,6 +54,20 @@ fun AppNavigation(
     val context = LocalContext.current
     var usuarioActual by remember { mutableStateOf<Usuario?>(null) }
 
+    val ejecutarCerrarSesion: () -> Unit = {
+        usuarioActual = null
+        tokenManager?.cerrarSesion()
+        loginViewModel.resetState()
+        simulacrosViewModel.resetearEstado()
+        triviaViewModel.resetearEstado()
+        try {
+            WorkManager.getInstance(context).cancelUniqueWork("sincronizar_evaluaciones")
+        } catch (_: Exception) { }
+        navController.navigate(Screen.Login.route) {
+            popUpTo(navController.graph.id) { inclusive = true }
+        }
+    }
+
     NavHost(navController = navController, startDestination = Screen.Bienvenida.route) {
         composable(Screen.Bienvenida.route) {
             BienvenidaScreen(
@@ -117,18 +131,7 @@ fun AppNavigation(
                     onIrAGestionarUsuarios = { navController.navigate(Screen.GestionarUsuarios.route) },
                     onIrAPerfil = { navController.navigate(Screen.Perfil.route) },
                     onIrAConfiguraciones = { navController.navigate(Screen.Configuraciones.route) },
-                    onCerrarSesion = {
-                        usuarioActual = null
-                        tokenManager?.cerrarSesion()
-                        simulacrosViewModel.resetearEstado()
-                        triviaViewModel.resetearEstado()
-                        try {
-                            WorkManager.getInstance(context).cancelUniqueWork("sincronizar_evaluaciones")
-                        } catch (_: Exception) { }
-                        navController.navigate(Screen.Login.route) {
-                            popUpTo(navController.graph.id) { inclusive = true }
-                        }
-                    }
+                    onCerrarSesion = ejecutarCerrarSesion
                 )
             } else {
                 navController.navigate(Screen.Login.route) {
@@ -247,18 +250,7 @@ fun AppNavigation(
                 onIrAHome = { navController.navigate(Screen.Home.route) },
                 onIrAPerfil = { navController.navigate(Screen.Perfil.route) },
                 onIrADocumentos = { navController.navigate(Screen.CentroPractica.route) },
-                onCerrarSesion = {
-                    usuarioActual = null
-                    tokenManager?.cerrarSesion()
-                    simulacrosViewModel.resetearEstado()
-                    triviaViewModel.resetearEstado()
-                    try {
-                        WorkManager.getInstance(context).cancelUniqueWork("sincronizar_evaluaciones")
-                    } catch (_: Exception) { }
-                    navController.navigate(Screen.Login.route) {
-                        popUpTo(navController.graph.id) { inclusive = true }
-                    }
-                }
+                onCerrarSesion = ejecutarCerrarSesion
             )
         }
     }

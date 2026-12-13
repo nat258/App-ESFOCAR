@@ -40,6 +40,11 @@ fun LoginScreen(
 
     var passwordVisible by remember { mutableStateOf(false) }
 
+    // Limpiar credenciales y estado al ingresar a la pantalla de Login
+    LaunchedEffect(Unit) {
+        viewModel.resetState()
+    }
+
     LaunchedEffect(loginState) {
         val estado = loginState
         if (estado is LoginState.Success) {
@@ -59,13 +64,13 @@ fun LoginScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // Escudo de la Institución
+        // Escudo de la Institución con Máximo Protagonismo Horizontal (8.dp de margen)
         Image(
             painter = painterResource(id = R.drawable.escudo_esfocar_app),
             contentDescription = "Escudo Oficial de ESFOCAR",
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 100.dp, max = 160.dp)
+                .heightIn(max = 175.dp)
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             contentScale = ContentScale.Fit
         )
@@ -84,7 +89,7 @@ fun LoginScreen(
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 20.dp)
+            modifier = Modifier.padding(bottom = 24.dp)
         )
 
         // Campo Correo Electrónico
@@ -106,7 +111,7 @@ fun LoginScreen(
             enabled = loginState !is LoginState.Loading
         )
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         // Campo Contraseña con Toggle de Visibilidad
         OutlinedTextField(
@@ -136,7 +141,7 @@ fun LoginScreen(
             enabled = loginState !is LoginState.Loading
         )
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
         // Alerta de Error Formateada
         if (loginState is LoginState.Error) {
@@ -157,12 +162,12 @@ fun LoginScreen(
             }
         }
 
-        // Botón de Ingreso Adaptable (mínimo 48dp)
+        // Botón de Ingreso
         Button(
             onClick = { viewModel.realizarLogin() },
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp),
+                .height(52.dp),
             shape = RoundedCornerShape(12.dp),
             enabled = loginState !is LoginState.Loading
         ) {
@@ -186,11 +191,10 @@ fun LoginScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         TextButton(
             onClick = onIrARegistro,
-            modifier = Modifier.heightIn(min = 48.dp),
             enabled = loginState !is LoginState.Loading
         ) {
             Text(

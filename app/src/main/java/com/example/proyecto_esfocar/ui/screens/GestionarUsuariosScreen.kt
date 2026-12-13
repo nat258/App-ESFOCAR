@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -20,18 +22,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
-import androidx.compose.runtime.rememberCoroutineScope
+import com.example.proyecto_esfocar.data.repository.UsuarioRepository
 import com.example.proyecto_esfocar.model.Usuario
 import com.example.proyecto_esfocar.ui.components.EsfocarTopBar
-import com.example.proyecto_esfocar.data.repository.UsuarioRepository
+import kotlinx.coroutines.launch
 
 @Composable
 fun GestionarUsuariosScreen(
@@ -41,11 +43,17 @@ fun GestionarUsuariosScreen(
     var usuarios by remember { mutableStateOf<List<Usuario>>(emptyList()) }
     var usuarioAEditar by remember { mutableStateOf<Usuario?>(null) }
     var usuarioAEliminar by remember { mutableStateOf<Usuario?>(null) }
+    var procesandoEliminacion by remember { mutableStateOf(false) }
     var mensaje by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     suspend fun cargarUsuarios() {
-        usuarios = usuarioRepository.obtenerTodosLosUsuarios()
+        val resultadoRemoto = usuarioRepository.obtenerTodosLosUsuariosRemotos()
+        resultadoRemoto.onSuccess { lista ->
+            usuarios = lista
+        }.onFailure {
+            usuarios = usuarioRepository.obtenerTodosLosUsuarios()
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -92,7 +100,7 @@ fun GestionarUsuariosScreen(
                             Text(text = usuario.email, style = MaterialTheme.typography.bodyMedium)
                             Text(text = "Rol: ${usuario.rol}", style = MaterialTheme.typography.bodySmall)
 
-                            if (usuario.rol != "Administrador") {
+                            if (!usuario.rol.equals("Administrador", ignoreCase = true)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -217,31 +225,50 @@ fun GestionarUsuariosScreen(
 
     usuarioAEliminar?.let { usuario ->
         AlertDialog(
-            onDismissRequest = { usuarioAEliminar = null },
+            onDismissRequest = { if (!procesandoEliminacion) usuarioAEliminar = null },
             title = { Text("Eliminar usuario") },
             text = {
-                Text("¿Seguro que deseas eliminar la cuenta de ${usuario.nombre}? Esta acción no se puede deshacer.")
+                Text("¿Seguro que deseas eliminar la cuenta de ${usuario.nombre}? Esta acción llamará al servidor para procesar la eliminación.")
             },
             confirmButton = {
                 TextButton(
                     onClick = {
+                        if (procesandoEliminacion) return@TextButton
                         scope.launch {
-                            val resultado = usuarioRepository.eliminarUsuario(usuario)
-                            if (resultado > 0) {
+                            procesandoEliminacion = true
+                            mensaje = null
+
+                            // 1. Ejecutar primero la eliminacion remota en el servidor ms-usuarios
+                            val resultadoRemoto = usuarioRepository.eliminarUsuarioRemoto(usuario.id.toLong())
+
+                            resultadoRemoto.onSuccess {
+                                // 2. Solo si el backend confirma respuesta HTTP exitosa (200 OK), borrar copia local en Room
+                                usuarioRepository.eliminarUsuario(usuario)
                                 cargarUsuarios()
-                                mensaje = "Usuario eliminado correctamente."
-                            } else {
-                                mensaje = "No se pudo eliminar el usuario."
+                                mensaje = "Usuario eliminado correctamente del servidor."
+                                usuarioAEliminar = null
+                            }.onFailure { error ->
+                                // 3. Si el backend falla, conservar el registro local y mostrar mensaje de error real
+                                mensaje = error.message ?: "No se pudo eliminar el usuario en el servidor."
                             }
-                            usuarioAEliminar = null
+
+                            procesandoEliminacion = false
                         }
-                    }
+                    },
+                    enabled = !procesandoEliminacion
                 ) {
-                    Text("Sí, eliminar")
+                    if (procesandoEliminacion) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                    } else {
+                        Text("Sí, eliminar")
+                    }
                 }
             },
             dismissButton = {
-                TextButton(onClick = { usuarioAEliminar = null }) {
+                TextButton(
+                    onClick = { if (!procesandoEliminacion) usuarioAEliminar = null },
+                    enabled = !procesandoEliminacion
+                ) {
                     Text("Cancelar")
                 }
             }

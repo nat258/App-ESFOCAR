@@ -6,6 +6,7 @@ import com.example.proyecto_esfocar.data.repository.UsuarioRepository
 import com.example.proyecto_esfocar.model.Usuario
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 // ViewModel para gestionar el estado y logica de inicio de sesion con ms-usuarios
@@ -15,7 +16,7 @@ class LoginViewModel(private val repository: UsuarioRepository) : ViewModel() {
     var password = MutableStateFlow("")
 
     private val _loginState = MutableStateFlow<LoginState>(LoginState.Idle)
-    val loginState: StateFlow<LoginState> = _loginState
+    val loginState: StateFlow<LoginState> = _loginState.asStateFlow()
 
     fun realizarLogin() {
         val emailVal = email.value.trim()
@@ -40,7 +41,10 @@ class LoginViewModel(private val repository: UsuarioRepository) : ViewModel() {
         }
     }
 
+    // Limpiar completamente las credenciales y restablecer el estado a Idle
     fun resetState() {
+        email.value = ""
+        password.value = ""
         _loginState.value = LoginState.Idle
     }
 }
