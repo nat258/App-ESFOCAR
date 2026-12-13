@@ -129,7 +129,7 @@ fun TriviaScreen(
                 }
 
                 mensajeError != null && triviaHoy == null -> {
-                    // El error ya esta desplegado arriba en la tarjeta roja
+                    // El error ya esta desplegado arriba
                 }
 
                 triviaHoy == null -> {
@@ -142,7 +142,6 @@ fun TriviaScreen(
 
                     when {
                         resultado != null || intento?.estado == "FINALIZADO" -> {
-                            // Pantalla de Resultados de Trivia
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(16.dp),
@@ -173,16 +172,17 @@ fun TriviaScreen(
 
                                     Button(
                                         onClick = onVolver,
-                                        modifier = Modifier.fillMaxWidth()
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 48.dp)
                                     ) {
-                                        Text("Volver al Centro de Práctica")
+                                        Text("Volver al Centro de Práctica", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
                         }
 
                         intento == null || intento.estado == null -> {
-                            // Pantalla de inicio de Trivia Diaria
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(16.dp),
@@ -218,13 +218,15 @@ fun TriviaScreen(
 
                                     Button(
                                         onClick = { viewModel.iniciarTrivia() },
-                                        modifier = Modifier.fillMaxWidth(),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 48.dp),
                                         enabled = !cargando
                                     ) {
                                         if (cargando) {
                                             CircularProgressIndicator(modifier = Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary)
                                         } else {
-                                            Text("Iniciar Trivia Diaria")
+                                            Text("Iniciar Trivia Diaria", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                         }
                                     }
                                 }
@@ -232,7 +234,6 @@ fun TriviaScreen(
                         }
 
                         preguntas.isNotEmpty() -> {
-                            // Pantalla de Preguntas de Trivia
                             val pregunta = preguntas[indicePregunta]
                             val respondidaActual = pregunta.respondida
 
@@ -287,7 +288,9 @@ fun TriviaScreen(
                                                     seleccionAlternativaId = alt.idAlternativa
                                                 }
                                             },
-                                            modifier = Modifier.fillMaxWidth(),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .heightIn(min = 48.dp),
                                             colors = CardDefaults.outlinedCardColors(containerColor = containerColor)
                                         ) {
                                             Row(
@@ -319,13 +322,15 @@ fun TriviaScreen(
                                                     viewModel.responderPregunta(idAlt)
                                                 }
                                             },
-                                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .heightIn(min = 48.dp)
+                                                .padding(top = 8.dp),
                                             enabled = seleccionAlternativaId != null && !cargando
                                         ) {
-                                            Text("Confirmar Respuesta")
+                                            Text("Confirmar Respuesta", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                         }
                                     } else {
-                                        // Retroalimentacion inmediata o estado guardado localmente
                                         val esPendienteOffline = pregunta.retroalimentacion?.contains("Pendiente", ignoreCase = true) == true
                                         val containerBg = when {
                                             esPendienteOffline -> MaterialTheme.colorScheme.secondaryContainer
@@ -362,6 +367,7 @@ fun TriviaScreen(
                                     ) {
                                         Button(
                                             onClick = { viewModel.anteriorPregunta() },
+                                            modifier = Modifier.heightIn(min = 48.dp),
                                             enabled = indicePregunta > 0 && !cargando
                                         ) {
                                             Text("Anterior")
@@ -370,6 +376,7 @@ fun TriviaScreen(
                                         if (indicePregunta < preguntas.size - 1) {
                                             Button(
                                                 onClick = { viewModel.siguientePregunta() },
+                                                modifier = Modifier.heightIn(min = 48.dp),
                                                 enabled = !cargando
                                             ) {
                                                 Text("Siguiente")
@@ -377,6 +384,7 @@ fun TriviaScreen(
                                         } else {
                                             Button(
                                                 onClick = { viewModel.finalizarTrivia() },
+                                                modifier = Modifier.heightIn(min = 48.dp),
                                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary),
                                                 enabled = !cargando
                                             ) {

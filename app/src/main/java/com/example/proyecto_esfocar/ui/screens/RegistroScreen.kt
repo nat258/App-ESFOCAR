@@ -352,12 +352,12 @@ fun RegistroScreen(
             }
         }
 
-        // Boton de Registro
+        // Boton de Registro Adaptable (min 48dp)
         Button(
             onClick = { viewModel.registrarUsuario() },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp),
+                .heightIn(min = 48.dp),
             shape = RoundedCornerShape(12.dp),
             enabled = !estaCargando
         ) {
@@ -379,6 +379,7 @@ fun RegistroScreen(
 
         TextButton(
             onClick = onVolverALogin,
+            modifier = Modifier.heightIn(min = 48.dp),
             enabled = !estaCargando
         ) {
             Text(

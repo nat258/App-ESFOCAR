@@ -38,7 +38,6 @@ import com.example.proyecto_esfocar.model.Usuario
 import com.example.proyecto_esfocar.ui.components.EsfocarBottomBar
 import com.example.proyecto_esfocar.ui.components.EsfocarTopBar
 import com.example.proyecto_esfocar.ui.theme.AmarilloInstitucional
-import com.example.proyecto_esfocar.ui.theme.VerdeInstitucional
 import com.example.proyecto_esfocar.viewmodel.PerfilViewModel
 import java.io.File
 import java.io.FileOutputStream
@@ -140,7 +139,7 @@ fun PerfilScreen(
                     model = if (fotoPerfil.isNotBlank()) fotoPerfil else R.drawable.escudo_esfocar_app,
                     contentDescription = "Foto de Perfil",
                     modifier = Modifier
-                        .size(120.dp)
+                        .size(110.dp)
                         .clip(CircleShape)
                         .border(3.dp, AmarilloInstitucional, CircleShape)
                         .clickable(enabled = !guardando) { mostrarOpcionesFoto = true },
@@ -163,6 +162,7 @@ fun PerfilScreen(
 
             TextButton(
                 onClick = { if (!guardando) mostrarOpcionesFoto = true },
+                modifier = Modifier.heightIn(min = 48.dp),
                 enabled = !guardando
             ) {
                 Text(
@@ -393,7 +393,7 @@ fun PerfilScreen(
                 onClick = viewModel::guardarCambios,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
+                    .heightIn(min = 48.dp),
                 shape = RoundedCornerShape(12.dp),
                 enabled = !guardando
             ) {
@@ -417,7 +417,7 @@ fun PerfilScreen(
                 onClick = onVolver,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
+                    .heightIn(min = 48.dp),
                 shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
                 enabled = !guardando
