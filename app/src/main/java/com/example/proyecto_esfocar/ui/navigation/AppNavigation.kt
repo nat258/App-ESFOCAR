@@ -199,8 +199,11 @@ fun AppNavigation(
                     usuario = usuario,
                     viewModel = perfilViewModel,
                     onVolver = { navController.popBackStack() },
-                    onIrADocumentos = { navController.navigate(Screen.CentroPractica.route) },
-                    onIrAConfiguraciones = { navController.navigate(Screen.Configuraciones.route) }
+                    onIrADocumentos = { navController.navigate(Screen.Documentos.route) },
+                    onIrACentroPractica = { navController.navigate(Screen.CentroPractica.route) },
+                    onIrAHistorial = { navController.navigate(Screen.HistorialProgreso.route) },
+                    onIrAConfiguraciones = { navController.navigate(Screen.Configuraciones.route) },
+                    onIrAGestionarUsuarios = { navController.navigate(Screen.GestionarUsuarios.route) }
                 )
             } else {
                 navController.navigate(Screen.Login.route) {
@@ -222,7 +225,8 @@ fun AppNavigation(
                     puedeEliminarDocumentos = esAdmin,
                     onVolver = { navController.popBackStack() },
                     onIrAPerfil = { navController.navigate(Screen.Perfil.route) },
-                    onIrAConfiguraciones = { navController.navigate(Screen.Configuraciones.route) }
+                    onIrAConfiguraciones = { navController.navigate(Screen.Configuraciones.route) },
+                    onIrACentroPractica = { navController.navigate(Screen.CentroPractica.route) }
                 )
             } else {
                 navController.navigate(Screen.Login.route) {
