@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.proyecto_esfocar.model.Documento
 import com.example.proyecto_esfocar.ui.theme.DoradoSuaveAcentos
@@ -37,12 +38,17 @@ fun EsfocarTopBar(
             Text(
                 text = titulo,
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         },
         navigationIcon = {
             if (onBackClick != null) {
-                IconButton(onClick = onBackClick) {
+                IconButton(
+                    onClick = onBackClick,
+                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Volver",
@@ -122,13 +128,15 @@ fun DocumentoItem(
                     text = documento.descripcion,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
                 )
 
                 Spacer(modifier = Modifier.height(6.dp))
 
                 SuggestionChip(
                     onClick = { onAbrirClick(documento) },
+                    modifier = Modifier.heightIn(min = 36.dp),
                     label = {
                         Text(
                             text = documento.categoria,
@@ -145,6 +153,7 @@ fun DocumentoItem(
             ) {
                 FilledTonalIconButton(
                     onClick = { onAbrirClick(documento) },
+                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
                     colors = IconButtonDefaults.filledTonalIconButtonColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                         contentColor = MaterialTheme.colorScheme.primary
@@ -160,7 +169,8 @@ fun DocumentoItem(
                     Spacer(modifier = Modifier.height(4.dp))
                     TextButton(
                         onClick = { onDeleteClick(documento) },
-                        contentPadding = PaddingValues(0.dp)
+                        modifier = Modifier.heightIn(min = 36.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = "Eliminar",
@@ -199,7 +209,7 @@ fun EsfocarBottomBar(
             selected = rutaActual == "home",
             onClick = onIrAHome,
             icon = { Icon(imageVector = Icons.Default.Home, contentDescription = "Inicio") },
-            label = { Text("Inicio") },
+            label = { Text("Inicio", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             colors = itemColors
         )
 
@@ -208,7 +218,7 @@ fun EsfocarBottomBar(
             selected = rutaActual == "perfil",
             onClick = onIrAPerfil,
             icon = { Icon(imageVector = Icons.Default.Person, contentDescription = "Perfil") },
-            label = { Text("Perfil") },
+            label = { Text("Perfil", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             colors = itemColors
         )
 
@@ -217,7 +227,7 @@ fun EsfocarBottomBar(
             selected = rutaActual == "documentos",
             onClick = onIrADocumentos,
             icon = { Icon(imageVector = Icons.Default.Description, contentDescription = "Estudio") },
-            label = { Text("Estudio") },
+            label = { Text("Estudio", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             colors = itemColors
         )
 
@@ -226,7 +236,7 @@ fun EsfocarBottomBar(
             selected = rutaActual == "configuraciones",
             onClick = onIrAConfiguraciones,
             icon = { Icon(imageVector = Icons.Default.Settings, contentDescription = "Ajustes") },
-            label = { Text("Ajustes") },
+            label = { Text("Ajustes", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             colors = itemColors
         )
     }

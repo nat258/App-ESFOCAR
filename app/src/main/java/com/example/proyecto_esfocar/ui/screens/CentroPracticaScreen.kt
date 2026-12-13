@@ -1,16 +1,14 @@
 package com.example.proyecto_esfocar.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -45,93 +43,69 @@ fun CentroPracticaScreen(
             )
         }
     ) { paddingValues ->
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(16.dp)
         ) {
-            // Encabezado Visual Institucional
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 12.dp),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                ),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            val isWideScreen = maxWidth > 500.dp
+            val gridCells = if (isWideScreen) GridCells.Adaptive(minSize = 160.dp) else GridCells.Fixed(2)
+
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    horizontalAlignment = Alignment.Start
+                Spacer(modifier = Modifier.height(8.dp))
+
+                LazyVerticalGrid(
+                    columns = gridCells,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = "Espacio Formativo Digital",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Selecciona un módulo de ejercitación o consulta de recursos oficiales de ESFOCAR.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
-                    )
-                }
-            }
+                    // 1. Trivia Diaria 💡 (Ampolleta)
+                    item {
+                        OpcionPracticaCard(
+                            titulo = "TRIVIA\nDIARIA",
+                            icono = Icons.Default.Lightbulb,
+                            onClick = onIrATrivia
+                        )
+                    }
 
-            // Fila 1: Trivia Diaria y Pruebas Simuladas
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box(modifier = Modifier.weight(1f)) {
-                    OpcionPracticaCard(
-                        titulo = "TRIVIA DIARIA",
-                        icono = Icons.Default.Lightbulb,
-                        onClick = onIrATrivia
-                    )
-                }
-                Box(modifier = Modifier.weight(1f)) {
-                    OpcionPracticaCard(
-                        titulo = "PRUEBAS SIMULADAS",
-                        icono = Icons.Default.Quiz,
-                        onClick = onIrASimulacros
-                    )
-                }
-            }
+                    // 2. Pruebas Simuladas 📝 (Examen con Lápiz)
+                    item {
+                        OpcionPracticaCard(
+                            titulo = "PRUEBAS\nSIMULADAS",
+                            icono = Icons.Default.Quiz,
+                            onClick = onIrASimulacros
+                        )
+                    }
 
-            Spacer(modifier = Modifier.height(12.dp))
+                    // 3. Historial de Resultados 📈 (Gráfico)
+                    item {
+                        OpcionPracticaCard(
+                            titulo = "HISTORIAL DE\nRESULTADOS",
+                            icono = Icons.Default.TrendingUp,
+                            onClick = onIrAHistorial
+                        )
+                    }
 
-            // Fila 2: Historial de Resultados y Lecciones Recomendadas
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box(modifier = Modifier.weight(1f)) {
-                    OpcionPracticaCard(
-                        titulo = "HISTORIAL DE RESULTADOS",
-                        icono = Icons.AutoMirrored.Filled.TrendingUp,
-                        onClick = onIrAHistorial
-                    )
-                }
-                Box(modifier = Modifier.weight(1f)) {
-                    OpcionPracticaCard(
-                        titulo = "LECCIONES RECOMENDADAS",
-                        icono = Icons.AutoMirrored.Filled.MenuBook,
-                        onClick = onIrALecciones
-                    )
+                    // 4. Lecciones Recomendadas 📖 (Libro Abierto -> Abre la lista de PDFs)
+                    item {
+                        OpcionPracticaCard(
+                            titulo = "LECCIONES\nRECOMENDADAS",
+                            icono = Icons.Default.MenuBook,
+                            onClick = onIrALecciones
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-// Componente de Tarjeta Institucional Profesional
+// Componente de Tarjeta Verde con Íconos y Texto en Amarillo (Adaptable)
 @Composable
 fun OpcionPracticaCard(
     titulo: String,
@@ -142,47 +116,35 @@ fun OpcionPracticaCard(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .height(155.dp),
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, AmarilloInstitucional.copy(alpha = 0.35f)),
+            .heightIn(min = 140.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primary // Fondo Verde Institucional
+            containerColor = MaterialTheme.colorScheme.primary
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(12.dp),
+                .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Contenedor Circular para el Ícono
-            Surface(
-                modifier = Modifier.size(48.dp),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.18f),
-                border = BorderStroke(1.dp, AmarilloInstitucional.copy(alpha = 0.4f))
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = icono,
-                        contentDescription = titulo,
-                        tint = AmarilloInstitucional,
-                        modifier = Modifier.size(26.dp)
-                    )
-                }
-            }
+            Icon(
+                imageVector = icono,
+                contentDescription = titulo,
+                tint = AmarilloInstitucional,
+                modifier = Modifier.size(48.dp)
+            )
 
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
                 text = titulo,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = AmarilloInstitucional,
-                textAlign = TextAlign.Center,
-                maxLines = 2
+                textAlign = TextAlign.Center
             )
         }
     }

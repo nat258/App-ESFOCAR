@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -24,13 +25,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import com.example.proyecto_esfocar.model.Usuario
@@ -68,11 +64,12 @@ fun GestionarUsuariosScreen(
         ) {
             Text(
                 text = "Usuarios registrados: ${usuarios.size}",
-                style = MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
             )
 
             mensaje?.let {
-                Text(text = it, color = MaterialTheme.colorScheme.primary)
+                Text(text = it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
             }
 
             LazyColumn(
@@ -89,10 +86,11 @@ fun GestionarUsuariosScreen(
                         ) {
                             Text(
                                 text = usuario.nombre,
-                                style = MaterialTheme.typography.titleMedium
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
                             )
-                            Text(text = usuario.email)
-                            Text(text = "Rol: ${usuario.rol}")
+                            Text(text = usuario.email, style = MaterialTheme.typography.bodyMedium)
+                            Text(text = "Rol: ${usuario.rol}", style = MaterialTheme.typography.bodySmall)
 
                             if (usuario.rol != "Administrador") {
                                 Row(
@@ -103,7 +101,7 @@ fun GestionarUsuariosScreen(
                                         onClick = {
                                             usuarioAEditar = usuario
                                         },
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.weight(1f).heightIn(min = 44.dp)
                                     ) {
                                         Text("Editar")
                                     }
@@ -112,7 +110,7 @@ fun GestionarUsuariosScreen(
                                         onClick = {
                                             usuarioAEliminar = usuario
                                         },
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.weight(1f).heightIn(min = 44.dp)
                                     ) {
                                         Text("Eliminar")
                                     }
@@ -125,9 +123,11 @@ fun GestionarUsuariosScreen(
 
             Button(
                 onClick = onVolver,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
             ) {
-                Text("Volver")
+                Text("Volver", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -146,25 +146,29 @@ fun GestionarUsuariosScreen(
                         value = nombre,
                         onValueChange = { nombre = it },
                         label = { Text("Nombre") },
-                        singleLine = true
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = email,
                         onValueChange = { email = it },
                         label = { Text("Correo electrónico") },
-                        singleLine = true
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
                     )
-                    Text("Rol actual: $rol")
+                    Text("Rol actual: $rol", style = MaterialTheme.typography.bodyMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(
                             onClick = { rol = "Estudiante" },
-                            enabled = rol != "Estudiante"
+                            enabled = rol != "Estudiante",
+                            modifier = Modifier.weight(1f)
                         ) {
                             Text("Estudiante")
                         }
                         OutlinedButton(
                             onClick = { rol = "Profesor" },
-                            enabled = rol != "Profesor"
+                            enabled = rol != "Profesor",
+                            modifier = Modifier.weight(1f)
                         ) {
                             Text("Profesor")
                         }

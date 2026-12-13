@@ -159,9 +159,11 @@ fun SimulacrosScreen(
                                         ensayoSeleccionado = null
                                         viewModel.volverAListaEnsayos()
                                     },
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
                                 ) {
-                                    Text("Volver a Lista de Simulacros")
+                                    Text("Volver a Lista de Simulacros", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -207,7 +209,9 @@ fun SimulacrosScreen(
                                         seleccionAlternativaId = alt.idAlternativa
                                     }
                                 },
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp),
                                 colors = CardDefaults.outlinedCardColors(containerColor = containerColor)
                             ) {
                                 Row(
@@ -236,10 +240,13 @@ fun SimulacrosScreen(
                                         viewModel.responderPregunta(idAlt)
                                     }
                                 },
-                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .padding(top = 8.dp),
                                 enabled = seleccionAlternativaId != null && !cargando
                             ) {
-                                Text("Confirmar Respuesta")
+                                Text("Confirmar Respuesta", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             }
                         } else {
                             val esPendienteOffline = pregunta.retroalimentacion?.contains("Pendiente", ignoreCase = true) == true
@@ -278,6 +285,7 @@ fun SimulacrosScreen(
                         ) {
                             Button(
                                 onClick = { viewModel.anteriorPregunta() },
+                                modifier = Modifier.heightIn(min = 48.dp),
                                 enabled = indicePregunta > 0 && !cargando
                             ) {
                                 Text("Anterior")
@@ -286,6 +294,7 @@ fun SimulacrosScreen(
                             if (indicePregunta < preguntas.size - 1) {
                                 Button(
                                     onClick = { viewModel.siguientePregunta() },
+                                    modifier = Modifier.heightIn(min = 48.dp),
                                     enabled = !cargando
                                 ) {
                                     Text("Siguiente")
@@ -293,6 +302,7 @@ fun SimulacrosScreen(
                             } else {
                                 Button(
                                     onClick = { viewModel.finalizarEnsayo() },
+                                    modifier = Modifier.heightIn(min = 48.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary),
                                     enabled = !cargando
                                 ) {
@@ -310,7 +320,7 @@ fun SimulacrosScreen(
                             CircularProgressIndicator()
                         }
                     } else if (mensajeError != null && ensayos.isEmpty()) {
-                        // El error ya esta desplegado arriba en la tarjeta roja
+                        // El error ya esta desplegado arriba
                     } else if (ensayos.isEmpty()) {
                         Box(modifier = Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
                             Text("No hay pruebas simuladas disponibles")
@@ -359,10 +369,12 @@ fun SimulacrosScreen(
                                                 ensayoSeleccionado = ensayo
                                                 viewModel.iniciarOContinuarEnsayo(ensayo.idEnsayo)
                                             },
-                                            modifier = Modifier.fillMaxWidth(),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .heightIn(min = 48.dp),
                                             enabled = !cargando
                                         ) {
-                                            Text("Iniciar / Continuar")
+                                            Text("Iniciar / Continuar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                         }
                                     }
                                 }

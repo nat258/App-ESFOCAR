@@ -235,7 +235,7 @@ fun DocumentosScreen(
                     ) {
                         OutlinedButton(
                             onClick = { selectorPDF.launch(arrayOf("application/pdf")) },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                             enabled = !cargando
                         ) {
                             Icon(imageVector = Icons.Filled.AttachFile, contentDescription = null)
@@ -330,6 +330,7 @@ fun DocumentosScreen(
                                 )
                             }
                         },
+                        modifier = Modifier.heightIn(min = 48.dp),
                         enabled = tituloInput.isNotBlank() && catInput.isNotBlank() && archivoSeleccionado != null && !cargando
                     ) {
                         if (cargando) {
@@ -338,13 +339,14 @@ fun DocumentosScreen(
                                 modifier = Modifier.size(20.dp)
                             )
                         } else {
-                            Text("Subir y Guardar")
+                            Text("Subir y Guardar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         }
                     }
                 },
                 dismissButton = {
                     TextButton(
                         onClick = { if (!cargando) mostrarDialogo = false },
+                        modifier = Modifier.heightIn(min = 48.dp),
                         enabled = !cargando
                     ) {
                         Text("Cancelar")

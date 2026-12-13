@@ -35,7 +35,7 @@ fun BienvenidaScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // Cabecera Institucional Compacta
+        // Cabecera Institucional
         Text(
             text = "Escuela de Formación de Carabineros",
             style = MaterialTheme.typography.titleMedium,
@@ -76,10 +76,10 @@ fun BienvenidaScreen(
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.escudo_esfocar_app),
-                    contentDescription = "Escudo de ESFOCAR",
+                    contentDescription = "Escudo Oficial de ESFOCAR",
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(135.dp),
+                        .heightIn(min = 100.dp, max = 150.dp),
                     contentScale = ContentScale.Fit
                 )
             }
@@ -87,7 +87,7 @@ fun BienvenidaScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Textos de Bienvenida Compactos
+        // Textos de Bienvenida
         Text(
             text = "Bienvenido a tu espacio formativo",
             style = MaterialTheme.typography.titleLarge,
@@ -108,12 +108,12 @@ fun BienvenidaScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Botones de Acceso Proporcionados
+        // Botones de Acceso Adaptables (min 48dp de toque táctil)
         Button(
             onClick = onIniciarSesion,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp),
+                .heightIn(min = 48.dp),
             shape = RoundedCornerShape(12.dp)
         ) {
             Icon(
@@ -135,7 +135,7 @@ fun BienvenidaScreen(
             onClick = onRegistrarse,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp),
+                .heightIn(min = 48.dp),
             shape = RoundedCornerShape(12.dp),
             border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
         ) {
