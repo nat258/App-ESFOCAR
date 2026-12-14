@@ -2,7 +2,9 @@ package com.example.proyecto_esfocar
 
 import com.example.proyecto_esfocar.data.local.UsuarioDao
 import com.example.proyecto_esfocar.data.remote.api.AuthApi
+import com.example.proyecto_esfocar.data.remote.api.UsuarioApi
 import com.example.proyecto_esfocar.data.remote.dto.AuthResponseDTO
+import com.example.proyecto_esfocar.data.remote.dto.CambiarRolDTO
 import com.example.proyecto_esfocar.data.remote.dto.LoginRequestDTO
 import com.example.proyecto_esfocar.data.remote.dto.RegistroUsuarioDTO
 import com.example.proyecto_esfocar.data.remote.dto.UsuarioDTO
@@ -102,6 +104,45 @@ class UsuarioRepositoryLoginErrorTest {
             LoginErrorReason.NETWORK,
             "error de red"
         )
+    }
+
+    @Test
+    fun cambiarRolUsuarioRemoto_sinTokenValido_retornaError401SinPeticion() {
+        val dao = RecordingUsuarioDao()
+        val result = runBlocking {
+            UsuarioRepository(dao, tokenManager = null).cambiarRolUsuarioRemoto(1L, "PROFESOR")
+        }
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull()?.message?.contains("valida con token") == true)
+    }
+
+    @Test
+    fun cambiarRolUsuarioRemoto_conTokenValido_enviaEncabezadoAuthorizationBearer() {
+        MockWebServer().use { server ->
+            server.enqueue(
+                MockResponse()
+                    .setResponseCode(200)
+                    .setBody("""{"idUsuario":1,"correo":"admin@esfocar.cl","rol":"PROFESOR","activo":true}""")
+            )
+
+            val retrofit = Retrofit.Builder()
+                .baseUrl(server.url("/"))
+                .client(OkHttpClient())
+                .addConverterFactory(GsonConverterFactory.create())
+                .build()
+
+            val usuarioApiMock = retrofit.create(UsuarioApi::class.java)
+
+            val response = runBlocking {
+                usuarioApiMock.cambiarRolUsuario(1L, CambiarRolDTO("PROFESOR"), authHeader = "Bearer mock_jwt_token_123")
+            }
+
+            val requestRecorded = server.takeRequest()
+            assertEquals("PUT", requestRecorded.method)
+            assertEquals("/api/usuarios/1/rol", requestRecorded.path)
+            assertEquals("Bearer mock_jwt_token_123", requestRecorded.getHeader("Authorization"))
+            assertTrue(response.isSuccessful)
+        }
     }
 
     private fun assertHttpError(
