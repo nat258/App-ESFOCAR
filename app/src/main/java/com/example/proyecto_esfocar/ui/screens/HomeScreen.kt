@@ -9,7 +9,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.School
@@ -37,7 +36,7 @@ fun HomeScreen(
     onIrAGestionarUsuarios: () -> Unit,
     onIrAPerfil: () -> Unit,
     onIrAConfiguraciones: () -> Unit,
-    onCerrarSesion: () -> Unit
+    onCerrarSesion: () -> Unit = {}
 ) {
     val esAdmin = usuario.rol.equals("ADMINISTRADOR", ignoreCase = true) || usuario.rol == "Administrador"
 
@@ -153,31 +152,6 @@ fun HomeScreen(
                     descripcion = "Herramienta administrativa para consultar y gestionar usuarios.",
                     icono = Icons.Default.Group,
                     onClick = onIrAGestionarUsuarios
-                )
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Botón de Cierre de Sesión (Adaptable min 48dp)
-            OutlinedButton(
-                onClick = onCerrarSesion,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp),
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.error)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Cerrar Sesión",
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
                 )
             }
         }

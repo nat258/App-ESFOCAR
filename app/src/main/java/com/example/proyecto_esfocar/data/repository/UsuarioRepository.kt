@@ -5,6 +5,7 @@ import com.example.proyecto_esfocar.data.local.UsuarioDao
 import com.example.proyecto_esfocar.data.remote.RetrofitClient
 import com.example.proyecto_esfocar.data.remote.api.AuthApi
 import com.example.proyecto_esfocar.data.remote.api.UsuarioApi
+import com.example.proyecto_esfocar.data.remote.dto.CambiarRolDTO
 import com.example.proyecto_esfocar.data.remote.dto.LoginRequestDTO
 import com.example.proyecto_esfocar.data.remote.dto.PerfilUpdateDTO
 import com.example.proyecto_esfocar.data.remote.dto.RegistroUsuarioDTO
@@ -45,6 +46,11 @@ class UsuarioRepository(
     private val usuarioApi: UsuarioApi =
         RetrofitClient.usuarios.create(UsuarioApi::class.java)
 ) {
+
+    private fun obtenerBearerHeader(): String? {
+        val token = tokenManager?.obtenerToken()
+        return if (!token.isNullOrBlank()) "Bearer $token" else null
+    }
 
     // Convertir fecha de ISO YYYY-MM-DD a formato UI DD/MM/AAAA
     private fun convertirFechaISOaLocal(fechaISO: String?): String {
@@ -233,8 +239,13 @@ class UsuarioRepository(
 
     // Consultar perfil de usuario autenticado desde ms-usuarios (GET /api/usuarios/perfil)
     suspend fun obtenerPerfilRemoto(): Result<Usuario> {
+        val bearerToken = obtenerBearerHeader()
+        if (bearerToken.isNullOrBlank()) {
+            return Result.failure(Exception("No existe una sesion activa valida con token. Inicie sesion nuevamente (HTTP 401)."))
+        }
+
         return try {
-            val response = usuarioApi.obtenerPerfil()
+            val response = usuarioApi.obtenerPerfil(authHeader = bearerToken)
             if (response.isSuccessful) {
                 val usuarioDTO = response.body()
                 if (usuarioDTO != null) {
@@ -247,7 +258,8 @@ class UsuarioRepository(
             } else {
                 val errorBody = response.errorBody()?.string() ?: ""
                 val mensaje = when (response.code()) {
-                    401, 403 -> "No autorizado: inicie sesion nuevamente (HTTP ${response.code()})"
+                    401 -> "Sesion invalida o vencida (HTTP 401)"
+                    403 -> "Acceso denegado (HTTP 403)"
                     else -> "Error al consultar perfil (HTTP ${response.code()}): $errorBody"
                 }
                 Result.failure(Exception(mensaje))
@@ -261,8 +273,13 @@ class UsuarioRepository(
 
     // Consultar DTO directo del perfil autenticado desde ms-usuarios (preserva campos separados)
     suspend fun obtenerPerfilDTO(): Result<UsuarioDTO> {
+        val bearerToken = obtenerBearerHeader()
+        if (bearerToken.isNullOrBlank()) {
+            return Result.failure(Exception("No existe una sesion activa valida con token. Inicie sesion nuevamente (HTTP 401)."))
+        }
+
         return try {
-            val response = usuarioApi.obtenerPerfil()
+            val response = usuarioApi.obtenerPerfil(authHeader = bearerToken)
             if (response.isSuccessful) {
                 val dto = response.body()
                 if (dto != null) {
@@ -275,7 +292,8 @@ class UsuarioRepository(
             } else {
                 val errorBody = response.errorBody()?.string() ?: ""
                 val mensaje = when (response.code()) {
-                    401, 403 -> "No autorizado: inicie sesion nuevamente (HTTP ${response.code()})"
+                    401 -> "Sesion invalida o vencida (HTTP 401)"
+                    403 -> "Acceso denegado (HTTP 403)"
                     else -> "Error al consultar perfil (HTTP ${response.code()}): $errorBody"
                 }
                 Result.failure(Exception(mensaje))
@@ -289,8 +307,13 @@ class UsuarioRepository(
 
     // Actualizar perfil de usuario en ms-usuarios (PUT /api/usuarios/perfil)
     suspend fun actualizarPerfilRemoto(perfilDTO: PerfilUpdateDTO): Result<Usuario> {
+        val bearerToken = obtenerBearerHeader()
+        if (bearerToken.isNullOrBlank()) {
+            return Result.failure(Exception("No existe una sesion activa valida con token. Inicie sesion nuevamente (HTTP 401)."))
+        }
+
         return try {
-            val response = usuarioApi.actualizarPerfil(perfilDTO)
+            val response = usuarioApi.actualizarPerfil(perfilDTO, authHeader = bearerToken)
             if (response.isSuccessful) {
                 val usuarioDTO = response.body()
                 if (usuarioDTO != null) {
@@ -305,7 +328,8 @@ class UsuarioRepository(
                 val errorBody = response.errorBody()?.string() ?: ""
                 val mensajeError = when (response.code()) {
                     400 -> if (errorBody.isNotBlank()) "Datos invalidos: $errorBody" else "Datos invalidos para la actualizacion (HTTP 400)"
-                    401, 403 -> "No autorizado: token invalido o expirado (HTTP ${response.code()})"
+                    401 -> "Sesion invalida o vencida (HTTP 401)"
+                    403 -> "Acceso denegado (HTTP 403)"
                     500 -> "Error interno del servidor backend (HTTP 500)"
                     else -> "Error al actualizar perfil en el servidor (HTTP ${response.code()})"
                 }
@@ -318,33 +342,152 @@ class UsuarioRepository(
         }
     }
 
-    // Obtener todos los usuarios registrados (para rol Administrador)
-    suspend fun obtenerTodosLosUsuariosRemotos(): Result<List<Usuario>> {
+    // Cambiar rol de usuario especifico en ms-usuarios (PUT /api/usuarios/{id}/rol)
+    // Envia siempre el rol en MAYUSCULAS al backend (ESTUDIANTE, PROFESOR, ADMINISTRADOR)
+    suspend fun cambiarRolUsuarioRemoto(id: Long, nuevoRol: String): Result<Usuario> {
+        val bearerToken = obtenerBearerHeader()
+        if (bearerToken.isNullOrBlank()) {
+            return Result.failure(Exception("No existe una sesion activa valida con token. Inicie sesion nuevamente (HTTP 401)."))
+        }
+
+        val rolUppercase = when (nuevoRol.uppercase().trim()) {
+            "ESTUDIANTE" -> "ESTUDIANTE"
+            "PROFESOR" -> "PROFESOR"
+            "ADMINISTRADOR", "ADMIN" -> "ADMINISTRADOR"
+            else -> return Result.failure(Exception("Rol no valido. Permitidos: ESTUDIANTE, PROFESOR, ADMINISTRADOR"))
+        }
+
         return try {
-            val response = usuarioApi.obtenerTodosLosUsuarios()
+            val response = usuarioApi.cambiarRolUsuario(
+                id = id,
+                cambiarRolDTO = CambiarRolDTO(rolUppercase),
+                authHeader = bearerToken
+            )
+            if (response.isSuccessful) {
+                val dtoResp = response.body()
+                if (dtoResp != null) {
+                    val usuarioLocal = convertirDTOaUsuario(dtoResp)
+                    usuarioDao.insertarUsuario(usuarioLocal)
+                    Result.success(usuarioLocal)
+                } else {
+                    val resConsulta = usuarioApi.obtenerUsuarioPorId(id, authHeader = bearerToken)
+                    if (resConsulta.isSuccessful && resConsulta.body() != null) {
+                        val usuarioLocal = convertirDTOaUsuario(resConsulta.body()!!)
+                        usuarioDao.insertarUsuario(usuarioLocal)
+                        Result.success(usuarioLocal)
+                    } else {
+                        Result.failure(Exception("El servidor confirmo el cambio de rol pero no se pudo verificar la actualizacion."))
+                    }
+                }
+            } else {
+                val code = response.code()
+                val errorBody = response.errorBody()?.string() ?: ""
+                val msg = when (code) {
+                    400 -> "Solicitud invalida (HTTP 400)"
+                    401 -> "Sesion expirada o invalida (HTTP 401)"
+                    403 -> "Acceso denegado: se requieren permisos de Administrador (HTTP 403)"
+                    404 -> "Usuario no encontrado en el servidor (HTTP 404)"
+                    else -> "Error al actualizar rol en el servidor (HTTP $code): $errorBody"
+                }
+                Result.failure(Exception(msg))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    // Reactivar usuario desactivado en ms-usuarios (PUT /api/usuarios/{id}/reactivacion)
+    suspend fun reactivarUsuarioRemoto(id: Long): Result<Usuario> {
+        val bearerToken = obtenerBearerHeader()
+        if (bearerToken.isNullOrBlank()) {
+            return Result.failure(Exception("No existe una sesion activa valida con token. Inicie sesion nuevamente (HTTP 401)."))
+        }
+
+        return try {
+            val response = usuarioApi.reactivarUsuarioPorId(id, authHeader = bearerToken)
+            if (response.isSuccessful) {
+                val dtoResp = response.body()
+                if (dtoResp != null) {
+                    val usuarioLocal = convertirDTOaUsuario(dtoResp)
+                    usuarioDao.insertarUsuario(usuarioLocal)
+                    Result.success(usuarioLocal)
+                } else {
+                    val resConsulta = usuarioApi.obtenerUsuarioPorId(id, authHeader = bearerToken)
+                    if (resConsulta.isSuccessful && resConsulta.body() != null) {
+                        val usuarioLocal = convertirDTOaUsuario(resConsulta.body()!!)
+                        usuarioDao.insertarUsuario(usuarioLocal)
+                        Result.success(usuarioLocal)
+                    } else {
+                        Result.failure(Exception("El servidor confirmo la reactivacion pero no se pudo verificar el usuario."))
+                    }
+                }
+            } else {
+                val code = response.code()
+                val errorBody = response.errorBody()?.string() ?: ""
+                val msg = when (code) {
+                    400 -> "Solicitud invalida (HTTP 400)"
+                    401 -> "Sesion expirada o invalida (HTTP 401)"
+                    403 -> "Acceso denegado: se requieren permisos de Administrador (HTTP 403)"
+                    404 -> "Usuario no encontrado en el servidor (HTTP 404)"
+                    else -> "Error al reactivar usuario en el servidor (HTTP $code): $errorBody"
+                }
+                Result.failure(Exception(msg))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    // Obtener todos los usuarios registrados (para rol Administrador)
+    suspend fun obtenerTodosLosUsuariosRemotos(): Result<List<UsuarioDTO>> {
+        val bearerToken = obtenerBearerHeader()
+        if (bearerToken.isNullOrBlank()) {
+            return Result.failure(Exception("No existe una sesion activa valida con token. Inicie sesion nuevamente (HTTP 401)."))
+        }
+
+        return try {
+            val response = usuarioApi.obtenerTodosLosUsuarios(authHeader = bearerToken)
             if (response.isSuccessful) {
                 val listaDTO = response.body() ?: emptyList()
                 val listaUsuarios = listaDTO.map { convertirDTOaUsuario(it) }
                 listaUsuarios.forEach { usuarioDao.insertarUsuario(it) }
-                Result.success(listaUsuarios)
+                Result.success(listaDTO)
             } else {
-                val listaLocal = usuarioDao.obtenerTodosLosUsuarios()
-                Result.success(listaLocal)
+                val code = response.code()
+                val errorBody = response.errorBody()?.string() ?: ""
+                val msg = when (code) {
+                    401 -> "Sesion expirada o invalida (HTTP 401)"
+                    403 -> "Acceso denegado: se requieren permisos de Administrador (HTTP 403)"
+                    404 -> "Recurso de usuarios no encontrado (HTTP 404)"
+                    else -> "Error al consultar usuarios en el servidor (HTTP $code): $errorBody"
+                }
+                Result.failure(Exception(msg))
             }
         } catch (e: Exception) {
-            val listaLocal = usuarioDao.obtenerTodosLosUsuarios()
-            Result.success(listaLocal)
+            Result.failure(e)
         }
     }
 
     // Eliminar usuario por ID en ms-usuarios
     suspend fun eliminarUsuarioRemoto(id: Long): Result<Boolean> {
+        val bearerToken = obtenerBearerHeader()
+        if (bearerToken.isNullOrBlank()) {
+            return Result.failure(Exception("No existe una sesion activa valida con token. Inicie sesion nuevamente (HTTP 401)."))
+        }
+
         return try {
-            val response = usuarioApi.eliminarUsuarioPorId(id)
+            val response = usuarioApi.eliminarUsuarioPorId(id, authHeader = bearerToken)
             if (response.isSuccessful) {
                 Result.success(true)
             } else {
-                Result.failure(Exception("Error al eliminar usuario (HTTP ${response.code()})"))
+                val code = response.code()
+                val msg = when (code) {
+                    401 -> "Sesion expirada o invalida (HTTP 401)"
+                    403 -> "Acceso denegado: se requieren permisos de Administrador (HTTP 403)"
+                    404 -> "Usuario no encontrado en el servidor (HTTP 404)"
+                    else -> "Error al eliminar usuario (HTTP $code)"
+                }
+                Result.failure(Exception(msg))
             }
         } catch (e: Exception) {
             Result.failure(e)
